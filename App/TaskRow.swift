@@ -50,10 +50,9 @@ struct TaskRow: View {
 
     private var details: String {
         var parts: [String] = []
-        let korean = Locale(identifier: "ko_KR")
         if let due = task.due {
-            if showsDate { parts.append(due.formatted(.dateTime.month().day().weekday().locale(korean))) }
-            if task.hasTime { parts.append(due.formatted(.dateTime.hour().minute().locale(korean))) }
+            if showsDate { parts.append(due.formatted(.dateTime.month().day().weekday())) }
+            if task.hasTime { parts.append(due.formatted(.dateTime.hour().minute())) }
         }
         if let list = task.list { parts.append(list.name) }
         return parts.joined(separator: " · ")

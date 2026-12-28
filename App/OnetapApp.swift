@@ -21,7 +21,7 @@ struct OnetapApp: App {
 
     var body: some Scene {
         WindowGroup {
-            TodayView()
+            RootView()
         }
         .modelContainer(container)
     }
