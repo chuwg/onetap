@@ -1,0 +1,23 @@
+# onetap
+
+3초 안에 적고 한 번 탭해서 끝내는 교대근무자용 할 일 앱. SwiftUI + SwiftData, 아이폰 전용(iOS 17+), 서버 없음.
+할일·결정 이력은 옵시디언 `03-개발/onetap/onetap.md`, 기획서는 https://claude.ai/artifact/R7UKMjNivUY1kMTsUSuxQb
+
+## 명령
+
+- 프로젝트 생성: `xcodegen generate` — `project.yml`이 원본이고 `.xcodeproj`는 커밋하지 않는다. 파일을 추가하거나 설정을 바꾸면 다시 실행한다.
+- 테스트: `xcodebuild test -project onetap.xcodeproj -scheme onetap -destination 'platform=iOS Simulator,name=iPhone 17'`
+
+## 구조
+
+- `App/` 앱 화면, `Widget/` 위젯, `Shared/` 둘이 함께 쓰는 모델·저장소, `Tests/` 단위 테스트
+
+## 확정된 결정
+
+- 번들 ID `com.chuwg.onetap`, 위젯 `com.chuwg.onetap.widget`, App Group `group.com.chuwg.onetap`.
+- 근무와 일정은 아이폰 캘린더에서 읽기만 한다. 할 일은 이 앱에만 저장한다(미리알림 연동 없음).
+- 근무(주간·야간·휴무)는 '근무' 캘린더에서 읽는다. 근무가 없는 달은 근무 패턴으로 채워 흐리게 보여 준다. 근무 패턴은 앱 설정에서 정하고, 공개 저장소이므로 코드·문서·테스트에 실제 근무표를 적지 않는다.
+- 월간 위젯은 기본 캘린더 일정만 글자로, '근무'는 칸 색으로만 보여 준다.
+- SwiftData 모델은 모든 속성에 기본값을 두고, 관계는 옵셔널로, 고유 제약은 쓰지 않는다 — 2차의 iCloud 동기화 대비.
+- 시간을 적은 할 일만 알림을 보낸다.
+- 테마·꾸미기, 태그·필터 조합, 통계 대시보드는 넣지 않는다.

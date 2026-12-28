@@ -1,0 +1,16 @@
+.DS_Store
+*.xcodeproj
+build/
+DerivedData/
+.swiftpm/
+xcuserdata/
+
+# 비밀·키·스크린샷
+.env
+.env.*
+*.p8
+*.p12
+*.mobileprovision
+screenshots/
+
+.playwright-mcp/
