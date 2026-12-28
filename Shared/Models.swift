@@ -13,13 +13,20 @@ final class TaskItem {
     var completedAt: Date?
     var createdAt: Date = Date.now
     var list: TaskList?
+    private var repeatRaw: String?
 
-    init(title: String, due: Date? = nil, hasTime: Bool = false, isImportant: Bool = false, list: TaskList? = nil) {
+    var repeatRule: RepeatRule? {
+        get { repeatRaw.flatMap(RepeatRule.init) }
+        set { repeatRaw = newValue?.rawValue }
+    }
+
+    init(title: String, due: Date? = nil, hasTime: Bool = false, isImportant: Bool = false, list: TaskList? = nil, repeatRule: RepeatRule? = nil) {
         self.title = title
         self.due = due
         self.hasTime = hasTime
         self.isImportant = isImportant
         self.list = list
+        self.repeatRaw = repeatRule?.rawValue
     }
 }
 

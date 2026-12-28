@@ -65,10 +65,20 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.chuwg.onetap.tests
     dependencies:
       - target: onetap
+  onetapUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.chuwg.onetap.uitests
+    dependencies:
+      - target: onetap
 schemes:
   onetap:
     build:
       targets:
         onetap: all
     test:
-      targets: [onetapTests]
+      targets: [onetapTests, onetapUITests]
