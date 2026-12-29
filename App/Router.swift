@@ -14,6 +14,8 @@ final class Router {
     var adding: Adding?
     var editing: TaskItem?
     var postponing: TaskItem?
+    /// 추가 창을 닫아도 쓰던 글을 남겨 둔다.
+    var unsentText = ""
 }
 
 extension View {

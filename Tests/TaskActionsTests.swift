@@ -160,6 +160,108 @@ struct TaskActionsTests {
         #expect(DayTasks.openCounts(tasks, clock: clock) == [at(29): 3, at(30): 1])
     }
 
+    // MARK: 반복 (2026-12-28은 월요일)
+
+    func open() throws -> [TaskItem] {
+        try container.mainContext.fetch(FetchDescriptor<TaskItem>()).filter { $0.completedAt == nil }
+    }
+
+    @Test func 매일_반복은_끝내면_내일_것이_생긴다() throws {
+        let task = add(at(28, 9), hasTime: true)
+        task.repeatRule = .daily
+        task.note = "메모"
+        actions.complete(task, now: at(28, 10))
+        let next = try #require(try open().first)
+        #expect(try open().count == 1)
+        #expect(next.due == at(29, 9))
+        #expect(next.repeatRule == .daily)
+        #expect(next.note == "메모")
+    }
+
+    @Test func 밀린_반복은_쌓이지_않는다() throws {
+        let daily = add(at(20))
+        daily.repeatRule = .daily
+        actions.complete(daily, now: at(28, 10))
+        #expect(try open().map(\.due) == [at(29)])
+    }
+
+    @Test func 매주_반복은_미뤄도_원래_요일로_돌아온다() throws {
+        let task = add(at(21))
+        task.repeatRule = .weekly
+        actions.postpone(task, to: at(22))
+        actions.complete(task, now: at(22, 10))
+        #expect(try open().map(\.due) == [at(28)])
+    }
+
+    @Test func 미리_끝낸_반복은_그다음_차례로_간다() throws {
+        let task = add(at(21))
+        task.repeatRule = .weekly
+        actions.complete(task, now: at(19, 10))
+        #expect(try open().map(\.due) == [at(28)])
+    }
+
+    @Test func 반복_완료를_되돌리면_다음_것이_사라진다() throws {
+        let task = add(at(28))
+        task.repeatRule = .daily
+        actions.complete(task, now: at(28, 10))
+        actions.undo()
+        #expect(try open() == [task])
+        #expect(task.repeatRule == .daily)
+    }
+
+    @Test func 끝낸_반복을_다시_열어도_반복은_하나다() throws {
+        let task = add(at(28))
+        task.repeatRule = .daily
+        actions.complete(task, now: at(28, 10))
+        actions.reopen(task)
+        actions.complete(task, now: at(28, 11))
+        #expect(try open().count == 1)
+    }
+
+    @Test func 상세에서_날짜를_바꾸면_그_요일로_반복한다() throws {
+        let task = add(at(21))
+        task.repeatRule = .weekly
+        actions.postpone(task, to: at(22))
+        var draft = TaskDraft(task, clock: clock)
+        draft.moment = at(23)
+        actions.update(task, with: draft)
+        actions.complete(task, now: at(23, 10))
+        #expect(try open().map(\.due) == [at(30)])
+    }
+
+    // MARK: 알림
+
+    func reminders(_ tasks: [TaskItem], now: Date) -> [Date] {
+        ReminderPlan.make(for: tasks, now: now, clock: clock).map(\.date)
+    }
+
+    @Test func 시간이_있고_아직_안_지난_것만_알린다() {
+        let done = add(at(28, 20), hasTime: true)
+        done.completedAt = at(28, 9)
+        let tasks = [add(at(28, 19), hasTime: true), add(at(28, 8), hasTime: true), add(at(28)), add(nil), done]
+        #expect(reminders(tasks, now: at(28, 10)) == [at(28, 19)])
+    }
+
+    @Test func 안_끝낸_매일_반복은_오늘도_다시_알린다() {
+        let task = add(at(20, 9), hasTime: true)
+        task.repeatRule = .daily
+        #expect(Array(reminders([task], now: at(24, 8)).prefix(3)) == [at(24, 9), at(25, 9), at(26, 9)])
+        #expect(reminders([task], now: at(24, 10)).first == at(25, 9))
+    }
+
+    @Test func 매주_반복은_같은_요일에만_알린다() {
+        let task = add(at(7, 9), hasTime: true)
+        task.repeatRule = .weekly
+        #expect(Array(reminders([task], now: at(10, 8)).prefix(3)) == [at(14, 9), at(21, 9), at(28, 9)])
+    }
+
+    @Test func 알림은_가까운_것부터_60개까지만_예약한다() {
+        let tasks = (0..<80).map { add(at(28, 10).addingTimeInterval(Double(80 - $0) * 60), hasTime: true) }
+        let dates = reminders(tasks, now: at(28, 9))
+        #expect(dates.count == 60)
+        #expect(dates.first == at(28, 10).addingTimeInterval(60))
+    }
+
     @Test func 되돌리기는_마지막_동작에만_적용된다() throws {
         let first = add(at(28))
         let second = add(at(28))

@@ -27,6 +27,7 @@ struct TaskDraft: Equatable {
     var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     func apply(to task: TaskItem, clock: DayClock = DayClock()) {
+        let previous = (day: clock.day(of: task), rule: task.repeatRule)
         task.title = trimmedTitle
         task.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         task.hasTime = hasDay && hasTime
@@ -34,5 +35,7 @@ struct TaskDraft: Equatable {
         task.isImportant = isImportant
         task.list = list
         task.repeatRule = hasDay ? repeatRule : nil
+        // 상세 창에서 날짜나 반복을 바꾸면 그날부터 새로 센다.
+        if clock.day(of: task) != previous.day || task.repeatRule != previous.rule { task.repeatAnchor = nil }
     }
 }

@@ -4,6 +4,7 @@ import SwiftUI
 struct TaskDetailView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(TaskActions.self) private var actions
+    @Environment(Reminders.self) private var reminders
     @Query(sort: \TaskList.order) private var lists: [TaskList]
 
     let task: TaskItem
@@ -36,6 +37,15 @@ struct TaskDetailView: View {
                         Toggle("시간", isOn: $draft.hasTime.animation())
                         if draft.hasTime {
                             DatePicker("시간 고르기", selection: $draft.moment, displayedComponents: .hourAndMinute)
+                            if reminders.isDenied {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("알림이 꺼져 있어 이 시각에 알려 드릴 수 없어요")
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.subInk)
+                                    Link("설정에서 알림 켜기", destination: URL(string: UIApplication.openNotificationSettingsURLString)!)
+                                        .frame(minHeight: 44)
+                                }
+                            }
                         }
                         Picker("반복", selection: $draft.repeatRule) {
                             Text("안 함").tag(RepeatRule?.none)

@@ -1,6 +1,5 @@
 import SwiftData
 import SwiftUI
-import WidgetKit
 
 struct QuickAddView: View {
     private enum Editing: String, Identifiable {
@@ -12,7 +11,9 @@ struct QuickAddView: View {
         case on(Date), someday
     }
 
-    @Environment(\.modelContext) private var context
+    @Environment(TaskActions.self) private var actions
+    @Environment(Router.self) private var router
+    @Environment(Reminders.self) private var reminders
     @Query(sort: \TaskList.order) private var lists: [TaskList]
     @FocusState private var isFocused: Bool
 
@@ -86,8 +87,12 @@ struct QuickAddView: View {
         .presentationDetents([.height(170)])
         .presentationDragIndicator(.visible)
         .presentationBackground(Theme.card)
-        .onAppear { isFocused = true }
+        .onAppear {
+            text = router.unsentText
+            isFocused = true
+        }
         .onChange(of: text) { _, new in
+            router.unsentText = new
             if new.isEmpty { resetChoices() }
         }
         .sheet(item: $editing, onDismiss: { isFocused = true }) { picker($0) }
@@ -117,7 +122,7 @@ struct QuickAddView: View {
                 Button("시간 고치기…") { editing = .time }
                 keepInTitle(.time, draft)
             } label: {
-                chip(due.formatted(.dateTime.hour().minute()), "clock")
+                chip(due.formatted(.dateTime.hour().minute()), reminders.isDenied ? "bell.slash" : "bell")
             }
         }
         if let name = draft.listName {
@@ -213,29 +218,13 @@ struct QuickAddView: View {
         defer { isFocused = true }
         let draft = draft
         guard !draft.title.isEmpty else { return }
-        let task = TaskItem(
-            title: draft.title, due: draft.due, hasTime: draft.hasTime, isImportant: draft.isImportant,
-            list: draft.listName.map(findOrCreateList), repeatRule: draft.repeatRule
-        )
-        context.insert(task)
-        do {
-            try context.save()
-        } catch {
-            context.rollback()
+        guard actions.add(draft, lists: lists) else {
             lastAdded = nil
             return
         }
         lastAdded = "\(draft.title) · \(dayLabel(draft))"
         text = ""
         resetChoices()
-        WidgetCenter.shared.reloadAllTimelines()
-    }
-
-    private func findOrCreateList(_ name: String) -> TaskList {
-        if let list = lists.first(where: { $0.name == name }) { return list }
-        let list = TaskList.next(name, after: lists)
-        context.insert(list)
-        return list
     }
 
     private func resetChoices() {

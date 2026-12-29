@@ -34,6 +34,8 @@ struct CalendarStrip: View {
                 }
             }
         }
+        // 일곱 칸은 더 넓어질 수 없어서 글씨를 끝까지 키우면 날짜가 잘린다.
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .padding(.horizontal, 12)
         .padding(.vertical, 12)
         .background(Theme.card, in: .rect(cornerRadius: 24))
@@ -50,6 +52,8 @@ struct CalendarStrip: View {
                 HStack(spacing: 6) {
                     Text(visible.formatted(.dateTime.year().month(.wide)))
                         .font(.title3.bold())
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .foregroundStyle(Theme.ink)
                     Image(systemName: "chevron.down")
                         .font(.footnote.bold())
@@ -96,6 +100,8 @@ struct CalendarStrip: View {
                 Text(day.formatted(.dateTime.day(.defaultDigits)).filter(\.isNumber))
                     .font(.body.weight(isSelected || day == today ? .bold : .regular))
                     .foregroundStyle(isSelected ? Theme.onAccent : weekdayColor(day, normal: Theme.ink))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                     .frame(width: 36, height: 36)
                     .background {
                         if isSelected {

@@ -16,6 +16,8 @@ final class TaskActions {
 
     private(set) var notice: Notice?
     private(set) var completionCount = 0
+    /// 저장이 끝날 때마다 불린다.
+    var onSave: () -> Void = {}
     private let context: ModelContext
     private let clock: DayClock
 
@@ -25,11 +27,25 @@ final class TaskActions {
     }
 
     func complete(_ task: TaskItem, now: Date = .now) {
+        let rule = task.repeatRule
+        var next: TaskItem?
+        if let due = task.nextDue(after: now, clock: clock) {
+            let copy = task.copy()
+            copy.due = due
+            copy.repeatAnchor = nil
+            context.insert(copy)
+            copy.list = task.list
+            next = copy
+            // 반복은 다음 차례가 이어받는다. 끝낸 것을 나중에 다시 열어도 반복이 둘로 늘지 않는다.
+            task.repeatRule = nil
+        }
         task.completedAt = now
         guard save() else { return }
         completionCount += 1
         notice = Notice(message: "완료했어요") { [weak self] in
             task.completedAt = nil
+            task.repeatRule = rule
+            if let next { self?.context.delete(next) }
             self?.save()
         }
     }
@@ -38,6 +54,19 @@ final class TaskActions {
         task.completedAt = nil
         guard save() else { return }
         notice = nil
+    }
+
+    func add(_ result: QuickAddResult, lists: [TaskList]) -> Bool {
+        let list = result.listName.map { name in
+            lists.first { $0.name == name } ?? TaskList.next(name, after: lists)
+        }
+        let task = TaskItem(
+            title: result.title, due: result.due, hasTime: result.hasTime, isImportant: result.isImportant,
+            repeatRule: result.repeatRule
+        )
+        context.insert(task)
+        task.list = list
+        return save()
     }
 
     func update(_ task: TaskItem, with draft: TaskDraft) {
@@ -130,11 +159,13 @@ final class TaskActions {
     }
 
     private func postpone(_ task: TaskItem, to day: Date, message: String) {
-        let previous = task.due
+        let previous = (due: task.due, anchor: task.repeatAnchor)
+        if task.repeatRule != nil, task.repeatAnchor == nil { task.repeatAnchor = clock.day(of: task) }
         task.due = moved(task, to: day)
         guard save() else { return }
         notice = Notice(message: message) { [weak self] in
-            task.due = previous
+            task.due = previous.due
+            task.repeatAnchor = previous.anchor
             self?.save()
         }
     }
@@ -157,6 +188,7 @@ final class TaskActions {
             return false
         }
         WidgetCenter.shared.reloadAllTimelines()
+        onSave()
         return true
     }
 }

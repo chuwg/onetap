@@ -2,12 +2,15 @@ import SwiftData
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var actions: TaskActions
+    @State private var reminders: Reminders
     @State private var router = Router()
     @State private var deleting: TaskItem?
 
-    init(context: ModelContext) {
+    init(context: ModelContext, sendsReminders: Bool) {
         _actions = State(initialValue: TaskActions(context: context))
+        _reminders = State(initialValue: Reminders(context: context, isEnabled: sendsReminders))
     }
 
     var body: some View {
@@ -36,6 +39,11 @@ struct RootView: View {
         .sensoryFeedback(.success, trigger: actions.completionCount)
         .environment(actions)
         .environment(router)
+        .environment(reminders)
+        .onAppear { actions.onSave = { [reminders] in reminders.refresh(mayAsk: true) } }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            if phase == .active { reminders.refresh(mayAsk: false) }
+        }
         .tint(Theme.accent)
         .fontDesign(.rounded)
     }
