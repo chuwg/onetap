@@ -7,6 +7,7 @@ import SwiftData
 @Model
 final class TaskItem {
     var title: String = ""
+    var note: String = ""
     var due: Date?
     var hasTime: Bool = false
     var isImportant: Bool = false
@@ -27,6 +28,15 @@ final class TaskItem {
         self.isImportant = isImportant
         self.list = list
         self.repeatRaw = repeatRule?.rawValue
+    }
+
+    /// 삭제를 되돌릴 때 다시 넣을 사본. 목록은 저장소에 넣은 뒤에 연결해야 해서 뺀다.
+    func copy() -> TaskItem {
+        let copy = TaskItem(title: title, due: due, hasTime: hasTime, isImportant: isImportant, repeatRule: repeatRule)
+        copy.note = note
+        copy.completedAt = completedAt
+        copy.createdAt = createdAt
+        return copy
     }
 }
 

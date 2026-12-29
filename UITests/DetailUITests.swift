@@ -1,0 +1,68 @@
+import XCTest
+
+final class DetailUITests: XCTestCase {
+    @MainActor
+    private func open(_ title: String, in app: XCUIApplication) {
+        let row = app.buttons["상세 \(title)"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        row.tap()
+        XCTAssertTrue(app.textFields["detailTitle"].waitForExistence(timeout: 5))
+    }
+
+    @MainActor
+    private func attach(_ app: XCUIApplication, _ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    @MainActor
+    func test_고치고_저장한다() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-sample"]
+        app.launch()
+        open("장보기", in: app)
+        XCTAssertFalse(app.buttons["저장"].isEnabled)
+
+        let title = app.textFields["detailTitle"]
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText(" 목록")
+        let note = app.descendants(matching: .any)["detailNote"].firstMatch
+        note.tap()
+        note.typeText("우유, 달걀")
+        app.switches["시간"].switches.firstMatch.tap()
+        app.switches["중요"].switches.firstMatch.tap()
+        attach(app, "detail")
+        app.buttons["저장"].tap()
+
+        XCTAssertTrue(app.buttons["장보기 목록 완료"].waitForExistence(timeout: 5))
+        attach(app, "edited")
+        open("장보기 목록", in: app)
+        XCTAssertEqual(app.descendants(matching: .any)["detailNote"].firstMatch.value as? String, "우유, 달걀")
+        XCTAssertEqual(app.switches["시간"].value as? String, "1")
+        app.buttons["취소"].tap()
+        XCTAssertTrue(app.textFields["detailTitle"].waitForNonExistence(timeout: 5))
+    }
+
+    @MainActor
+    func test_취소하면_그대로이고_삭제는_되돌릴_수_있다() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-sample"]
+        app.launch()
+        open("학교 서류", in: app)
+        let title = app.textFields["detailTitle"]
+        title.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+        title.typeText("X")
+        app.buttons["취소"].tap()
+        XCTAssertTrue(app.buttons["학교 서류 완료"].waitForExistence(timeout: 5))
+
+        open("학교 서류", in: app)
+        app.swipeUp()
+        app.buttons["할 일 삭제"].tap()
+        XCTAssertTrue(app.staticTexts["삭제했어요"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["학교 서류 완료"].exists)
+        app.buttons["되돌리기"].tap()
+        XCTAssertTrue(app.buttons["학교 서류 완료"].waitForExistence(timeout: 5))
+    }
+}

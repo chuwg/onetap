@@ -21,7 +21,7 @@ struct OnetapApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView()
+            RootView(context: container.mainContext)
         }
         .modelContainer(container)
     }

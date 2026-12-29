@@ -4,6 +4,7 @@ struct TaskRow: View {
     let task: TaskItem
     var showsDate = false
     let onToggle: () -> Void
+    let onOpen: () -> Void
 
     private var isDone: Bool { task.completedAt != nil }
 
@@ -19,31 +20,46 @@ struct TaskRow: View {
             .buttonStyle(.plain)
             .accessibilityLabel(isDone ? "\(task.title) 완료 취소" : "\(task.title) 완료")
 
-            VStack(alignment: .leading, spacing: 2) {
+            Button(action: onOpen) {
                 HStack(spacing: 4) {
-                    if task.isImportant && !isDone {
-                        Image(systemName: "exclamationmark")
-                            .font(.body.bold())
-                            .foregroundStyle(.red)
-                            .accessibilityLabel("중요")
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 4) {
+                            if task.isImportant && !isDone {
+                                Image(systemName: "exclamationmark")
+                                    .font(.body.bold())
+                                    .foregroundStyle(.red)
+                                    .accessibilityLabel("중요")
+                            }
+                            Text(task.title)
+                                .strikethrough(isDone)
+                                .foregroundStyle(isDone ? .secondary : .primary)
+                        }
+                        if !details.isEmpty {
+                            Text(details)
+                                .font(.subheadline)
+                                .foregroundStyle(showsDate ? .red : .secondary)
+                        }
                     }
-                    Text(task.title)
-                        .strikethrough(isDone)
-                        .foregroundStyle(isDone ? .secondary : .primary)
+                    Spacer(minLength: 0)
+                    if !task.note.isEmpty {
+                        Image(systemName: "note.text")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("메모 있음")
+                    }
+                    if task.repeatRule != nil {
+                        Image(systemName: "repeat")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .accessibilityLabel("반복")
+                    }
                 }
-                if !details.isEmpty {
-                    Text(details)
-                        .font(.subheadline)
-                        .foregroundStyle(showsDate ? .red : .secondary)
-                }
+                .frame(minHeight: 44)
+                .contentShape(.rect)
             }
-            Spacer(minLength: 0)
-            if task.repeatRule != nil {
-                Image(systemName: "repeat")
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .accessibilityLabel("반복")
-            }
+            .buttonStyle(.plain)
+            .accessibilityHint("자세히 보기")
+            .accessibilityIdentifier("상세 \(task.title)")
         }
         .listRowInsets(EdgeInsets(top: 4, leading: 8, bottom: 4, trailing: 16))
     }
