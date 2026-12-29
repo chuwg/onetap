@@ -49,7 +49,8 @@ final class QuickAddUITests: XCTestCase {
         app.typeText("모레 우유 사기")
         app.buttons["모레"].tap()
         attach(app, "menu")
-        app.buttons["오늘"].tap()
+        // 탭 막대에도 "오늘"이 있어 메뉴 쪽을 고른다.
+        app.buttons.matching(identifier: "오늘").allElementsBoundByIndex.last { $0.isHittable }?.tap()
         XCTAssertTrue(app.staticTexts["제목: 우유 사기"].waitForExistence(timeout: 5))
         app.typeText("\n")
         XCTAssertTrue(app.staticTexts["추가했어요: 우유 사기 · 오늘"].waitForExistence(timeout: 5))

@@ -44,11 +44,13 @@ final class TaskItem {
 final class TaskList {
     var name: String = ""
     var order: Int = 0
+    var colorIndex: Int = 0
     @Relationship(deleteRule: .nullify, inverse: \TaskItem.list)
     var items: [TaskItem]? = []
 
-    init(name: String, order: Int = 0) {
+    init(name: String, order: Int = 0, colorIndex: Int = 0) {
         self.name = name
         self.order = order
+        self.colorIndex = colorIndex
     }
 }

@@ -23,11 +23,14 @@ struct QuickAddView: View {
     @State private var listChoice: String?
     @State private var editing: Editing?
     @State private var lastAdded: String?
+    @State private var skipsDefaultList = false
+
+    let adding: Router.Adding
 
     private let clock = DayClock()
 
     private var draft: QuickAddResult {
-        var draft = QuickAddParser(clock: clock).parse(text, now: .now, ignoring: ignored)
+        var draft = QuickAddParser(clock: clock).parse(text, now: .now, fallback: adding.fallback, ignoring: ignored)
         let calendar = clock.calendar
         if draft.hasTime, let timeChoice, let due = draft.due {
             let time = calendar.dateComponents([.hour, .minute], from: timeChoice)
@@ -47,6 +50,7 @@ struct QuickAddView: View {
         case nil:
             break
         }
+        if draft.listName == nil, !skipsDefaultList { draft.listName = adding.list?.name }
         if draft.listName != nil, let listChoice { draft.listName = listChoice }
         return draft
     }
@@ -73,7 +77,7 @@ struct QuickAddView: View {
             .scrollIndicators(.hidden)
             Text(hint(draft))
                 .font(.footnote)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(Theme.subInk)
                 .lineLimit(1)
         }
         .padding(.horizontal)
@@ -81,6 +85,7 @@ struct QuickAddView: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .presentationDetents([.height(170)])
         .presentationDragIndicator(.visible)
+        .presentationBackground(Theme.card)
         .onAppear { isFocused = true }
         .onChange(of: text) { _, new in
             if new.isEmpty { resetChoices() }
@@ -121,6 +126,9 @@ struct QuickAddView: View {
                     Button(list.name) { listChoice = list.name }
                 }
                 keepInTitle(.list, draft)
+                if !draft.recognized.contains(.list) {
+                    Button("목록에 넣지 않기") { skipsDefaultList = true }
+                }
             } label: {
                 chip(lists.contains { $0.name == name } ? name : "\(name) (새 목록)", "tray")
             }
@@ -153,7 +161,7 @@ struct QuickAddView: View {
             .font(.subheadline)
             .padding(.horizontal, 12)
             .frame(minHeight: 36)
-            .background(Color.accentColor.opacity(0.12), in: .capsule)
+            .background(Theme.accentSoft, in: .capsule)
             .frame(minHeight: 44)
             .contentShape(.rect)
     }
@@ -225,7 +233,7 @@ struct QuickAddView: View {
 
     private func findOrCreateList(_ name: String) -> TaskList {
         if let list = lists.first(where: { $0.name == name }) { return list }
-        let list = TaskList(name: name, order: (lists.last?.order ?? -1) + 1)
+        let list = TaskList.next(name, after: lists)
         context.insert(list)
         return list
     }
@@ -235,5 +243,6 @@ struct QuickAddView: View {
         dayChoice = nil
         timeChoice = nil
         listChoice = nil
+        skipsDefaultList = false
     }
 }

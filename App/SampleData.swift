@@ -14,7 +14,7 @@ enum SampleData {
         }
 
         let family = TaskList(name: "가족")
-        let workout = TaskList(name: "운동", order: 1)
+        let workout = TaskList(name: "운동", order: 1, colorIndex: 1)
         context.insert(family)
         context.insert(workout)
 
@@ -24,9 +24,10 @@ enum SampleData {
             TaskItem(title: "관리비 내기", due: at(0, day: -1)),
             TaskItem(title: "픽업게임", due: at(19), hasTime: true, list: workout),
             TaskItem(title: "병원 전화", due: at(10), hasTime: true),
-            TaskItem(title: "장보기", due: today, repeatRule: .firstDayOff),
+            TaskItem(title: "장보기", due: today, repeatRule: .weekly),
             TaskItem(title: "학교 서류", due: today, isImportant: true, list: family),
-            TaskItem(title: "내일 할 일(보이면 안 됨)", due: at(0, day: 1)),
+            TaskItem(title: "세탁소 들르기", due: at(0, day: 1)),
+            TaskItem(title: "베란다 정리"),
             done,
         ] {
             context.insert(task)

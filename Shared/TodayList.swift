@@ -25,10 +25,8 @@ struct TodayList {
             }
         }
         overdue.sort { ($0.due!, $0.createdAt) < ($1.due!, $1.createdAt) }
-        timed.sort { ($0.due!, $0.createdAt) < ($1.due!, $1.createdAt) }
-        untimed.sort { a, b in
-            a.isImportant != b.isImportant ? a.isImportant : a.createdAt < b.createdAt
-        }
+        timed.sort(by: TaskItem.inDayOrder)
+        untimed.sort(by: TaskItem.inDayOrder)
         completed.sort { $0.completedAt! > $1.completedAt! }
     }
 }

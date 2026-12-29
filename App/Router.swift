@@ -1,0 +1,52 @@
+import Observation
+import SwiftUI
+
+/// 어느 탭에서든 같은 창을 띄운다. 창은 RootView 한 곳에서만 연다.
+@MainActor
+@Observable
+final class Router {
+    struct Adding: Identifiable {
+        let id = UUID()
+        var fallback = QuickAddParser.Fallback.today
+        var list: TaskList?
+    }
+
+    var adding: Adding?
+    var editing: TaskItem?
+    var postponing: TaskItem?
+}
+
+extension View {
+    /// 오른쪽 아래 + 버튼과 되돌리기 안내. 지금 보는 날짜나 목록을 넘기면 그쪽으로 추가된다.
+    func addBar(_ adding: @escaping () -> Router.Adding = { Router.Adding() }) -> some View {
+        modifier(AddBar(adding: adding))
+    }
+}
+
+private struct AddBar: ViewModifier {
+    @Environment(Router.self) private var router
+    @Environment(TaskActions.self) private var actions
+    let adding: () -> Router.Adding
+
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom) {
+            HStack(spacing: 12) {
+                if let notice = actions.notice {
+                    NoticeBar(notice: notice)
+                        .layoutPriority(1)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+                Spacer(minLength: 0)
+                Button("할 일 추가", systemImage: "plus") { router.adding = adding() }
+                    .labelStyle(.iconOnly)
+                    .font(.title2.bold())
+                    .foregroundStyle(Theme.onAccent)
+                    .frame(width: 60, height: 60)
+                    .background(Theme.accentFill, in: .circle)
+                    .shadow(color: Theme.accentFill.opacity(0.35), radius: 8, y: 4)
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 8)
+        }
+    }
+}

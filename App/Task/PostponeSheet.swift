@@ -6,10 +6,11 @@ struct PostponeSheet: View {
     let onMove: (Date) -> Void
     @State private var day: Date
 
-    init(title: String, initialDay: Date, onMove: @escaping (Date) -> Void) {
+    init(title: String, onMove: @escaping (Date) -> Void) {
         self.title = title
         self.onMove = onMove
-        _day = State(initialValue: initialDay)
+        let clock = DayClock()
+        _day = State(initialValue: clock.calendar.date(byAdding: .day, value: 1, to: clock.day(of: .now))!)
     }
 
     var body: some View {

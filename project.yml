@@ -27,7 +27,7 @@ targets:
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
-        NSCalendarsFullAccessUsageDescription: 근무와 일정을 할 일과 함께 보여 주기 위해 캘린더를 읽습니다. 캘린더 내용은 바꾸지 않습니다.
+        NSCalendarsFullAccessUsageDescription: 일정을 할 일과 함께 보여 주기 위해 캘린더를 읽습니다. 캘린더 내용은 바꾸지 않습니다.
     entitlements:
       path: App/onetap.entitlements
       properties:

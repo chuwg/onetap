@@ -8,7 +8,7 @@ final class TodayUITests: XCTestCase {
         app.launch()
 
         XCTAssertTrue(app.buttons["장보기 완료"].waitForExistence(timeout: 10))
-        XCTAssertFalse(app.staticTexts["내일 할 일(보이면 안 됨)"].exists)
+        XCTAssertFalse(app.buttons["세탁소 들르기 완료"].exists)
 
         app.buttons["장보기 완료"].tap()
         XCTAssertTrue(app.staticTexts["완료 2개"].waitForExistence(timeout: 5))

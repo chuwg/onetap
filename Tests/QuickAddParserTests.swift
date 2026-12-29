@@ -46,9 +46,9 @@ struct QuickAddParserTests {
         .init("매일 물 마시기", "물 마시기", "12/28", rule: .daily),
         .init("매주 금요일 저녁 7시 농구", "농구", "1/1 19:00", rule: .weekly),
         .init("언젠가 베란다 정리", "베란다 정리", "-"),
-        .init("다음 휴무 장보기", "장보기", "12/31"),
-        .init("다음 주간 서류 제출", "서류 제출", "1/2"),
-        .init("휴무 첫날마다 대청소", "대청소", "12/31", rule: .firstDayOff),
+        .init("글피 친구 약속", "친구 약속", "12/31"),
+        .init("토요일 아침 10시 브런치", "브런치", "1/2 10:00"),
+        .init("다음 달 10일 카드값 확인", "카드값 확인", "1/10"),
         .init("7시간 자기", "7시간 자기", "12/28"),
         .init("오늘의집 주문 확인", "오늘의집 주문 확인", "12/28"),
     ]
@@ -91,14 +91,7 @@ struct QuickAddParserTests {
 
     @Test(arguments: everyday + tricky)
     func 문장을_나눈다(_ sentence: Sentence) {
-        // 휴무는 12/31, 주간은 1/2로 가정한 가짜 근무표
-        let parser = QuickAddParser(clock: DayClock(calendar: calendar)) { word in
-            switch word {
-            case .nextDayOff, .firstDayOff: date(12, 31)
-            case .nextDay: date(1, 2)
-            case .nextNight, .firstNight: nil
-            }
-        }
+        let parser = QuickAddParser(clock: DayClock(calendar: calendar))
         let result = parser.parse(sentence.input, now: date(12, 28, 14))
         #expect(result.title == sentence.title)
         #expect(when(result) == sentence.when)
@@ -107,9 +100,18 @@ struct QuickAddParserTests {
         #expect(result.repeatRule == sentence.rule)
     }
 
-    @Test func 근무표를_모르면_근무_말을_제목에_둔다() {
+    @Test(arguments: [
+        ("장보기", "1/2"), ("오전 9시 산책", "1/2 09:00"), ("내일 장보기", "12/29"), ("오늘 장보기", "12/28"), ("30분 뒤 빨래", "12/28 14:30"),
+    ])
+    func 고른_날에서_추가하면_날짜를_안_적은_것만_그날로_간다(_ input: String, _ expected: String) {
         let parser = QuickAddParser(clock: DayClock(calendar: calendar))
-        #expect(parser.parse("다음 휴무 장보기", now: date(12, 28, 14)).title == "다음 휴무 장보기")
+        #expect(when(parser.parse(input, now: date(12, 28, 14), fallback: .day(date(1, 2)))) == expected)
+    }
+
+    @Test(arguments: [("베란다 정리", "-"), ("내일 베란다 정리", "12/29"), ("7시 전화", "12/28 19:00")])
+    func 언젠가에서_추가하면_날짜가_없다(_ input: String, _ expected: String) {
+        let parser = QuickAddParser(clock: DayClock(calendar: calendar))
+        #expect(when(parser.parse(input, now: date(12, 28, 14), fallback: .someday)) == expected)
     }
 
     @Test(arguments: [("장보기", "12/28"), ("내일 장보기", "12/29"), ("7시 운동", "12/29 19:00"), ("오늘 7시 운동", "12/29 19:00")])

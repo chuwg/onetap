@@ -127,6 +127,39 @@ struct TaskActionsTests {
         #expect(saved.createdAt == createdAt)
     }
 
+    @Test func 목록을_지워도_할일은_남고_되돌리면_다시_묶인다() throws {
+        actions.addList("가족", to: [])
+        let list = try #require(try container.mainContext.fetch(FetchDescriptor<TaskList>()).first)
+        let task = add(at(28))
+        task.list = list
+        try container.mainContext.save()
+        actions.delete(list)
+        #expect(task.list == nil)
+        #expect(try ModelContext(container).fetchCount(FetchDescriptor<TaskItem>()) == 1)
+        actions.undo()
+        #expect(task.list?.name == "가족")
+    }
+
+    @Test func 같은_이름과_빈_이름의_목록은_만들지_않는다() throws {
+        func lists() throws -> [TaskList] { try container.mainContext.fetch(FetchDescriptor<TaskList>()) }
+        for name in ["가족", " 가족 ", "  ", "운동"] { actions.addList(name, to: try lists()) }
+        #expect(try lists().map(\.name).sorted() == ["가족", "운동"])
+        #expect(Set(try lists().map(\.colorIndex)).count == 2)
+    }
+
+    @Test func 고른_날의_할일만_순서대로_나온다() {
+        let evening = add(at(29, 19), hasTime: true)
+        let dawn = add(at(30, 2), hasTime: true)
+        let plain = add(at(29))
+        let done = add(at(29))
+        done.completedAt = at(28)
+        let tasks = [plain, dawn, evening, done, add(at(30)), add(nil)]
+        let day = DayTasks(tasks: tasks, day: at(29), clock: clock)
+        #expect(day.open == [evening, dawn, plain])
+        #expect(day.completed == [done])
+        #expect(DayTasks.openCounts(tasks, clock: clock) == [at(29): 3, at(30): 1])
+    }
+
     @Test func 되돌리기는_마지막_동작에만_적용된다() throws {
         let first = add(at(28))
         let second = add(at(28))

@@ -8,6 +8,7 @@ struct NoticeBar: View {
         HStack(spacing: 4) {
             Text(notice.message)
                 .font(.subheadline)
+                .foregroundStyle(Theme.ink)
                 .lineLimit(2)
             if notice.undo != nil {
                 Button("되돌리기") { withAnimation { actions.undo() } }
@@ -21,13 +22,7 @@ struct NoticeBar: View {
         .padding(.leading, 16)
         .padding(.trailing, 8)
         .frame(minHeight: 48)
-        .background(.regularMaterial, in: .capsule)
-        .shadow(radius: 4, y: 2)
-        .task(id: notice.id) {
-            AccessibilityNotification.Announcement(notice.message).post()
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
-            withAnimation { actions.dismissNotice(notice.id) }
-        }
+        .background(Theme.card, in: .capsule)
+        .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
     }
 }

@@ -1,6 +1,6 @@
 import Foundation
 
-/// 자정이 아니라 새벽에 하루가 바뀌는 달력. 야간 근무 중 자정이 지나도 목록이 비지 않게 한다.
+/// 자정이 아니라 새벽에 하루가 바뀌는 달력. 밤늦게까지 깨어 있을 때 자정이 지나도 목록이 비지 않게 한다.
 struct DayClock {
     var calendar: Calendar = .current
     var startHour: Int = 4

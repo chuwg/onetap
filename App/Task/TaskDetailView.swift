@@ -28,6 +28,7 @@ struct TaskDetailView: View {
                         .lineLimit(2...8)
                         .accessibilityIdentifier("detailNote")
                 }
+                .listRowBackground(Theme.card)
                 Section {
                     Toggle("날짜", isOn: $draft.hasDay.animation())
                     if draft.hasDay {
@@ -38,10 +39,11 @@ struct TaskDetailView: View {
                         }
                         Picker("반복", selection: $draft.repeatRule) {
                             Text("안 함").tag(RepeatRule?.none)
-                            ForEach(repeatChoices, id: \.self) { Text($0.label).tag(RepeatRule?.some($0)) }
+                            ForEach(RepeatRule.allCases, id: \.self) { Text($0.label).tag(RepeatRule?.some($0)) }
                         }
                     }
                 }
+                .listRowBackground(Theme.card)
                 Section {
                     Picker("목록", selection: $draft.list) {
                         Text("없음").tag(TaskList?.none)
@@ -49,6 +51,7 @@ struct TaskDetailView: View {
                     }
                     Toggle("중요", isOn: $draft.isImportant)
                 }
+                .listRowBackground(Theme.card)
                 Section {
                     Button("할 일 삭제", role: .destructive) {
                         onDelete()
@@ -56,7 +59,9 @@ struct TaskDetailView: View {
                     }
                     .frame(maxWidth: .infinity)
                 }
+                .listRowBackground(Theme.card)
             }
+            .warmList()
             .navigationTitle("할 일")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -74,10 +79,5 @@ struct TaskDetailView: View {
         }
         // 고치던 내용이 있으면 실수로 쓸어내려 잃지 않게 한다.
         .interactiveDismissDisabled(draft != original)
-    }
-
-    /// 근무 기준 반복은 근무표가 연결되기 전에는 새로 고를 수 없고, 이미 정해진 값만 보여 준다.
-    private var repeatChoices: [RepeatRule] {
-        [.daily, .weekly] + [original.repeatRule].compactMap { $0 }.filter { $0 == .firstDayOff || $0 == .firstNight }
     }
 }

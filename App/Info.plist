@@ -27,7 +27,7 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSCalendarsFullAccessUsageDescription</key>
-	<string>근무와 일정을 할 일과 함께 보여 주기 위해 캘린더를 읽습니다. 캘린더 내용은 바꾸지 않습니다.</string>
+	<string>일정을 할 일과 함께 보여 주기 위해 캘린더를 읽습니다. 캘린더 내용은 바꾸지 않습니다.</string>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UISupportedInterfaceOrientations</key>

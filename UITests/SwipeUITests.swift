@@ -49,7 +49,7 @@ final class SwipeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["내일"].waitForExistence(timeout: 3))
         attach(app, "swipe")
         app.buttons["내일"].tap()
-        XCTAssertTrue(app.staticTexts["내일로 미뤘어요"].waitForExistence(timeout: 3))
+        XCTAssertTrue(app.staticTexts["내일로 옮겼어요"].waitForExistence(timeout: 3))
         app.buttons["되돌리기"].tap()
         XCTAssertTrue(app.buttons["픽업게임 완료"].waitForExistence(timeout: 5))
 

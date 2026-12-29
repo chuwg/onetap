@@ -10,22 +10,20 @@ struct QuickAddResult {
     var recognized: Set<QuickAddParser.Kind> = []
 }
 
-/// 근무표를 알아야 날짜가 정해지는 말
-enum ShiftWord {
-    case nextDayOff, nextDay, nextNight, firstDayOff, firstNight
-}
-
 /// 한 줄 입력에서 날짜·시간·목록·중요·반복을 떼어 내고 나머지를 제목으로 남긴다.
 struct QuickAddParser {
     enum Kind: Hashable { case day, time, list, important, repeating }
 
+    /// 날짜를 적지 않았을 때 넣을 곳
+    enum Fallback { case today, day(Date), someday }
+
     var clock = DayClock()
-    /// 근무표를 모르면 nil을 돌려준다. 그때는 틀린 날짜를 넣지 않고 말을 제목에 그대로 둔다.
-    var shiftDay: (ShiftWord) -> Date? = { _ in nil }
 
     private var calendar: Calendar { clock.calendar }
 
-    func parse(_ input: String, now: Date, ignoring ignored: Set<Kind> = []) -> QuickAddResult {
+    func parse(
+        _ input: String, now: Date, fallback: Fallback = .today, ignoring ignored: Set<Kind> = []
+    ) -> QuickAddResult {
         var text = Scanner(input.precomposedStringWithCanonicalMapping)
         var result = QuickAddResult()
         let today = clock.day(of: now)
@@ -72,6 +70,18 @@ struct QuickAddParser {
         }
 
         let hasExplicitDay = result.recognized.contains(.day)
+        if day == nil {
+            switch fallback {
+            case .day(let chosen) where chosen != today:
+                day = chosen
+                isDayImplied = false
+            case .someday where time == nil && result.repeatRule == nil:
+                result.title = text.remaining
+                return result
+            default:
+                break
+            }
+        }
         if let time {
             result.due = resolve(time, on: day ?? today, now: now, canMove: isDayImplied, hasExplicitDay: hasExplicitDay)
             result.hasTime = true
@@ -177,12 +187,6 @@ struct QuickAddParser {
     private static let weekdays = ["일": 1, "월": 2, "화": 3, "수": 4, "목": 5, "금": 6, "토": 7]
 
     private func takeRepeat(_ text: inout Scanner, today: Date) -> (RepeatRule, Date?)? {
-        for (pattern, word, rule) in [
-            (#"휴무\s*첫\s*날\s*마다"#, ShiftWord.firstDayOff, RepeatRule.firstDayOff),
-            (#"야간\s*첫\s*날\s*마다"#, .firstNight, .firstNight),
-        ] {
-            if let day = shiftDay(word), text.take(pattern) != nil { return (rule, day) }
-        }
         if let match = text.take(#"매주\s*([월화수목금토일])요일"#)
             ?? text.take(#"매주\s*([월화수목금토])"#)
             ?? text.take(#"([월화수목금토일])요일\s*마다"#) {
@@ -201,11 +205,6 @@ struct QuickAddParser {
     private func takeOtherDay(_ text: inout Scanner, today: Date) -> Date? {
         for (pattern, days) in [(#"내일\s*모레|모레"#, 2), ("내일", 1), ("글피", 3)] where text.take(pattern) != nil {
             return adding(days, to: today)
-        }
-        for (pattern, word) in [
-            (#"다음\s*휴무"#, ShiftWord.nextDayOff), (#"다음\s*주간"#, .nextDay), (#"다음\s*야간"#, .nextNight),
-        ] {
-            if let day = shiftDay(word), text.take(pattern) != nil { return day }
         }
         if let match = text.take(#"(\d{1,3}|이틀|사흘)\s*(일|주일|주|달|개월)?\s*(?:뒤|후)"#, where: { match in
             (Int(match[1]!) != nil) == (match[2] != nil)
