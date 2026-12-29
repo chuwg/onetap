@@ -4,20 +4,29 @@ import SwiftUI
 struct UpcomingView: View {
     @Environment(TaskActions.self) private var actions
     @Query private var tasks: [TaskItem]
-    @State private var selected = DayClock().day(of: .now)
+    @Environment(Router.self) private var router
+    @Environment(CalendarEvents.self) private var calendar
+    /// 비어 있으면 오늘을 따라간다.
+    @State private var picked: Date?
 
     private let clock = DayClock()
+    private var selected: Date { picked ?? router.today }
+    private var selection: Binding<Date> {
+        Binding { selected } set: { picked = $0 == router.today ? nil : $0 }
+    }
 
     var body: some View {
         let day = DayTasks(tasks: tasks, day: selected, clock: clock)
         NavigationStack {
             VStack(spacing: 0) {
                 CalendarStrip(
-                    selected: $selected, openCounts: DayTasks.openCounts(tasks, clock: clock), onDrop: move
+                    selected: selection, today: router.today, openCounts: DayTasks.openCounts(tasks, clock: clock), onDrop: move
                 )
                 List {
                     Section(selected.formatted(.dateTime.month().day().weekday(.wide))) {
-                        if day.open.isEmpty {
+                        let events = calendar.events(on: selected)
+                        ForEach(events) { EventRow(event: $0) }
+                        if day.open.isEmpty, events.isEmpty || !day.completed.isEmpty {
                             EmptyMessage(
                                 mood: day.completed.isEmpty ? .sleepy : .happy,
                                 title: day.completed.isEmpty ? "비어 있는 날이에요" : "이날 할 일을 다 끝냈어요"
@@ -32,6 +41,7 @@ struct UpcomingView: View {
                 .warmList()
             }
             .background(Theme.background)
+            .task(id: CalendarDay(day: selected, isOn: calendar.isOn)) { calendar.load(selected) }
             .addBar { [selected] in Router.Adding(fallback: .day(selected)) }
             .toolbar(.hidden, for: .navigationBar)
         }

@@ -2,6 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct TaskListView: View {
+    @Environment(Router.self) private var router
     @Query private var tasks: [TaskItem]
     let destination: ListDestination
 
@@ -19,7 +20,6 @@ struct TaskListView: View {
     var body: some View {
         let open = visible.filter { $0.completedAt == nil }.sorted(by: TaskItem.inDateOrder)
         let completed = visible.filter { $0.completedAt != nil }.sorted { $0.completedAt! > $1.completedAt! }
-        let today = clock.day(of: .now)
         List {
             if open.isEmpty {
                 EmptyMessage(
@@ -31,7 +31,7 @@ struct TaskListView: View {
                 Section {
                     ForEach(open) { task in
                         TaskRow(
-                            task: task, showsDate: true, isOverdue: clock.day(of: task).map { $0 < today } ?? false,
+                            task: task, showsDate: true, isOverdue: clock.day(of: task).map { $0 < router.today } ?? false,
                             showsList: isSomeday
                         )
                     }

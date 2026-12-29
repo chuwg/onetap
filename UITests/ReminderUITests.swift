@@ -61,9 +61,9 @@ final class ReminderUITests: XCTestCase {
         app.buttons["물 마시기 완료"].tap()
         app.tabBars.buttons["예정"].tap()
         app.buttons["toggleMonth"].tap()
-        let date = Calendar.current.date(byAdding: .day, value: 1, to: Date().addingTimeInterval(-4 * 3600))!
+        let date = Calendar.current.date(byAdding: .day, value: 1, to: Date())!
         let parts = Calendar.current.dateComponents([.month, .day], from: date)
-        app.buttons["day-\(parts.month!)-\(parts.day!)"].tap()
+        app.buttons["day-\(parts.month!)-\(parts.day!)"].tapWhenStill()
         XCTAssertTrue(app.buttons["물 마시기 완료"].waitForExistence(timeout: 5))
 
         app.buttons["할 일 추가"].tap()

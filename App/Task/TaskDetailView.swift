@@ -19,6 +19,17 @@ struct TaskDetailView: View {
         _draft = State(initialValue: original)
     }
 
+    private var repeatOptions: [RepeatRule] {
+        var options: [RepeatRule] = [
+            .daily, .weekdays, .weekly, .every(days: 14), .monthly(day: dayOfMonth(draft.moment)), .every(days: 3),
+        ]
+        // 고를 수 있는 것에 없는 값(5일마다, 말일로 온 매월 31일)도 고른 상태로 보여야 한다.
+        if let rule = draft.repeatRule, !options.contains(rule) { options[rule.isMonthly ? 4 : 5] = rule }
+        return options
+    }
+
+    private func dayOfMonth(_ date: Date) -> Int { Calendar.current.component(.day, from: date) }
+
     var body: some View {
         NavigationStack {
             Form {
@@ -49,7 +60,10 @@ struct TaskDetailView: View {
                         }
                         Picker("반복", selection: $draft.repeatRule) {
                             Text("안 함").tag(RepeatRule?.none)
-                            ForEach(RepeatRule.allCases, id: \.self) { Text($0.label).tag(RepeatRule?.some($0)) }
+                            ForEach(repeatOptions, id: \.self) { Text($0.label).tag(RepeatRule?.some($0)) }
+                        }
+                        if case .every(let days) = draft.repeatRule {
+                            Stepper("\(days)일 간격", value: Binding { days } set: { draft.repeatRule = .every(days: $0) }, in: 2...90)
                         }
                     }
                 }
@@ -72,6 +86,9 @@ struct TaskDetailView: View {
                 .listRowBackground(Theme.card)
             }
             .warmList()
+            .onChange(of: draft.moment) { _, moment in
+                if case .monthly = draft.repeatRule { draft.repeatRule = .monthly(day: dayOfMonth(moment)) }
+            }
             .navigationTitle("할 일")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

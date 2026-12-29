@@ -3,6 +3,7 @@ import SwiftUI
 /// 평소에는 한 주만 보이고, 제목을 누르거나 아래로 당기면 한 달로 펼쳐진다.
 struct CalendarStrip: View {
     @Binding var selected: Date
+    let today: Date
     let openCounts: [Date: Int]
     let onDrop: (TaskReference, Date) -> Bool
 
@@ -12,7 +13,6 @@ struct CalendarStrip: View {
 
     private let clock = DayClock()
     private var calendar: Calendar { clock.calendar }
-    private var today: Date { clock.day(of: .now) }
 
     var body: some View {
         VStack(spacing: 8) {

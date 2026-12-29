@@ -18,20 +18,21 @@ struct TodayListTests {
         TodayList(tasks: tasks, now: now, clock: clock)
     }
 
-    @Test func 새벽_4시에_하루가_바뀐다() {
-        #expect(clock.day(of: at(29, 3, 59)) == at(28))
-        #expect(clock.day(of: at(29, 4)) == at(29))
+    @Test func 자정에_하루가_바뀐다() {
+        #expect(clock.day(of: at(28, 23, 59)) == at(28))
+        #expect(clock.day(of: at(29)) == at(29))
     }
 
-    @Test func 자정이_지나도_전날_할일이_오늘에_남는다() {
+    @Test func 자정이_지나면_전날_할일은_지난_할일이_된다() {
         let task = TaskItem(title: "정리", due: at(28))
-        #expect(list([task], now: at(29, 1)).untimed.count == 1)
-        #expect(list([task], now: at(29, 4)).overdue.count == 1)
+        #expect(list([task], now: at(28, 23, 59)).untimed.count == 1)
+        #expect(list([task], now: at(29)).overdue.count == 1)
     }
 
-    @Test func 새벽_시각의_할일은_전날에_속한다() {
-        let task = TaskItem(title: "야간 점검", due: at(29, 2), hasTime: true)
-        #expect(list([task], now: at(28, 22)).timed.count == 1)
+    @Test func 새벽_시각의_할일은_적힌_날짜에_속한다() {
+        let task = TaskItem(title: "점검", due: at(29, 2), hasTime: true)
+        #expect(!list([task], now: at(28, 22)).hasOpenTasks)
+        #expect(list([task], now: at(29, 1)).timed.count == 1)
     }
 
     @Test func 시간순_다음에_시간_없는_할일은_중요한_것부터() {
@@ -60,7 +61,7 @@ struct TodayListTests {
     }
 
     @Test func 반복_규칙이_보존된다() {
-        for rule in RepeatRule.allCases {
+        for rule in [RepeatRule.daily, .weekdays, .weekly, .monthly(day: 31), .every(days: 3)] {
             #expect(TaskItem(title: "반복", repeatRule: rule).repeatRule == rule)
         }
     }

@@ -1,11 +1,12 @@
+import AppIntents
 import SwiftData
 import SwiftUI
 
 @main
 struct OnetapApp: App {
-    private let container: ModelContainer
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var model: AppModel
 
-    /// 예시 데이터로 볼 때는 실제 알림을 예약하지 않는다.
     private static var isSample: Bool {
         #if DEBUG
         CommandLine.arguments.contains("-sample")
@@ -16,13 +17,15 @@ struct OnetapApp: App {
 
     init() {
         do {
+            let container: ModelContainer
             #if DEBUG
-            if Self.isSample {
-                container = try SampleData.makeContainer()
-                return
-            }
+            container = try Self.isSample ? SampleData.makeContainer() : Store.makeContainer(syncs: true)
+            #else
+            container = try Store.makeContainer(syncs: true)
             #endif
-            container = try Store.makeContainer()
+            let model = AppModel(container: container, isSample: Self.isSample)
+            _model = State(initialValue: model)
+            AppDependencyManager.shared.add(dependency: model)
         } catch {
             fatalError("저장소를 열 수 없습니다: \(error)")
         }
@@ -30,8 +33,16 @@ struct OnetapApp: App {
 
     var body: some Scene {
         WindowGroup {
-            RootView(context: container.mainContext, sendsReminders: !Self.isSample)
+            RootView(context: model.context, router: model.router, reminders: model.reminders)
+                .id(ObjectIdentifier(model.context))
+                .modelContext(model.context)
+                .environment(model.calendar)
+                .environment(model.backup)
         }
-        .modelContainer(container)
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            guard phase == .active else { return }
+            model.readOutsideChanges()
+            model.calendar.reload()
+        }
     }
 }

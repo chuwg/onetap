@@ -1,9 +1,15 @@
 #if DEBUG
 import Foundation
 import SwiftData
+import SwiftUI
 
 /// `-sample` 인자로 실행할 때만 쓰는 화면 확인용 데이터. 메모리에만 있어 실제 할 일을 건드리지 않는다.
 enum SampleData {
+    static func events(on day: Date) -> [CalendarEvents.Event] {
+        guard Calendar.current.isDateInToday(day) else { return [] }
+        return [CalendarEvents.Event(id: "sample", title: "가족 저녁", time: "18:00 ~ 20:00", color: Theme.saturday)]
+    }
+
     static func makeContainer(now: Date = .now) throws -> ModelContainer {
         let container = try Store.makeContainer(inMemory: true)
         let context = ModelContext(container)

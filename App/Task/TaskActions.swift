@@ -28,18 +28,7 @@ final class TaskActions {
 
     func complete(_ task: TaskItem, now: Date = .now) {
         let rule = task.repeatRule
-        var next: TaskItem?
-        if let due = task.nextDue(after: now, clock: clock) {
-            let copy = task.copy()
-            copy.due = due
-            copy.repeatAnchor = nil
-            context.insert(copy)
-            copy.list = task.list
-            next = copy
-            // 반복은 다음 차례가 이어받는다. 끝낸 것을 나중에 다시 열어도 반복이 둘로 늘지 않는다.
-            task.repeatRule = nil
-        }
-        task.completedAt = now
+        let next = task.complete(in: context, now: now, clock: clock)
         guard save() else { return }
         completionCount += 1
         notice = Notice(message: "완료했어요") { [weak self] in
@@ -93,6 +82,20 @@ final class TaskActions {
 
     func moveToToday(_ task: TaskItem, now: Date = .now) {
         postpone(task, to: clock.day(of: now), message: "오늘로 옮겼어요")
+    }
+
+    /// 지난 할 일을 한 번에 오늘로 옮긴다. 적어 둔 시각은 그대로 둔다.
+    func moveAllToToday(_ tasks: [TaskItem], now: Date = .now) {
+        let previous = tasks.map { (task: $0, due: $0.due, anchor: $0.repeatAnchor) }
+        for task in tasks { move(task, to: clock.day(of: now)) }
+        guard save() else { return }
+        notice = Notice(message: "\(tasks.count)개를 오늘로 옮겼어요") { [weak self] in
+            for item in previous {
+                item.task.due = item.due
+                item.task.repeatAnchor = item.anchor
+            }
+            self?.save()
+        }
     }
 
     /// 날짜가 없는 일도 오늘로 당겨 올 수 있는 일로 본다.
@@ -160,8 +163,7 @@ final class TaskActions {
 
     private func postpone(_ task: TaskItem, to day: Date, message: String) {
         let previous = (due: task.due, anchor: task.repeatAnchor)
-        if task.repeatRule != nil, task.repeatAnchor == nil { task.repeatAnchor = clock.day(of: task) }
-        task.due = moved(task, to: day)
+        move(task, to: day)
         guard save() else { return }
         notice = Notice(message: message) { [weak self] in
             task.due = previous.due
@@ -170,7 +172,12 @@ final class TaskActions {
         }
     }
 
-    /// 날짜 차이만큼 옮겨서 시각을 지킨다. 새벽 2시 할 일도 전날 몫이라는 관계가 유지된다.
+    private func move(_ task: TaskItem, to day: Date) {
+        if task.repeatRule != nil, task.repeatAnchor == nil { task.repeatAnchor = clock.day(of: task) }
+        task.due = moved(task, to: day)
+    }
+
+    /// 날짜 차이만큼 옮겨서 시각을 지킨다.
     private func moved(_ task: TaskItem, to day: Date) -> Date {
         let target = clock.calendar.startOfDay(for: day)
         guard let due = task.due, let current = clock.day(of: task) else { return target }

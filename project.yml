@@ -20,21 +20,29 @@ targets:
     info:
       path: App/Info.plist
       properties:
-        CFBundleDisplayName: onetap
+        CFBundleDisplayName: Onetap
         CFBundleLocalizations: [ko]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         ITSAppUsesNonExemptEncryption: false
+        UIBackgroundModes: [remote-notification]
+        INAlternativeAppNames:
+          - INAlternativeAppName: 원탭
+            INAlternativeAppNamePronunciationHint: 원탭
         NSCalendarsFullAccessUsageDescription: 일정을 할 일과 함께 보여 주기 위해 캘린더를 읽습니다. 캘린더 내용은 바꾸지 않습니다.
     entitlements:
       path: App/onetap.entitlements
       properties:
+        aps-environment: development
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.chuwg.onetap]
+        com.apple.developer.icloud-services: [CloudKit]
         com.apple.security.application-groups: [group.com.chuwg.onetap]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.chuwg.onetap
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     dependencies:
       - target: onetapWidget
   onetapWidget:
@@ -44,7 +52,7 @@ targets:
     info:
       path: Widget/Info.plist
       properties:
-        CFBundleDisplayName: onetap
+        CFBundleDisplayName: Onetap
         CFBundleLocalizations: [ko]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

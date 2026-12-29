@@ -89,8 +89,17 @@ struct QuickAddParser {
         } else {
             result.due = day ?? today
         }
+        if let due = result.due, result.repeatRule == .weekdays {
+            result.due = skippingWeekend(due)
+        }
         result.title = text.remaining
         return result
+    }
+
+    private func skippingWeekend(_ date: Date) -> Date {
+        var date = date
+        while calendar.isDateInWeekend(date) { date = adding(1, to: date) }
+        return date
     }
 
     // MARK: 시간
@@ -172,14 +181,19 @@ struct QuickAddParser {
     private func resolve(_ time: ClockTime, on day: Date, now: Date, canMove: Bool, hasExplicitDay: Bool) -> Date {
         let base = adding(time.dayOffset, to: day)
         let due = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: base)!
+        // 자정이 넘어 적은 "밤 1시"는 내일 밤이 아니라 곧 올 1시다.
+        if canMove, time.dayOffset > 0 {
+            let tonight = adding(-time.dayOffset, to: due)
+            if tonight > now { return tonight }
+        }
         guard canMove, due <= now else { return due }
         if time.isAmbiguous {
             let evening = due.addingTimeInterval(12 * 3600)
             if evening > now { return evening }
         }
-        // "오늘 9시"라고 못 박은 지난 시각은 그대로 두되, 새벽이 걸리면 다가오는 쪽을 뜻한다.
-        let involvesDawn = time.hour < clock.startHour || calendar.component(.hour, from: now) < clock.startHour
-        return hasExplicitDay && !involvesDawn ? due : adding(1, to: due)
+        // "오늘 9시"라고 못 박은 지난 시각은 그대로 두되, 낮에 적은 "오늘 새벽 2시"는 다가오는 새벽을 뜻한다.
+        let isDawn = time.hour < 4
+        return hasExplicitDay && !isDawn ? due : adding(1, to: due)
     }
 
     // MARK: 날짜
@@ -193,7 +207,24 @@ struct QuickAddParser {
             return (.weekly, next(match[1]!, from: today))
         }
         if text.take("매주") != nil { return (.weekly, nil) }
+        if text.take(#"평일\s*마다|매일\s*평일|평일\s*매일"#) != nil { return (.weekdays, nil) }
         if text.take("매일") != nil { return (.daily, nil) }
+        if let match = text.take(#"매(?:월|달)\s*(?:(\d{1,2})\s*일|말일)(?:\s*마다)?"#, where: { match in
+            match[1].map { (1...31).contains(Int($0)!) } ?? true
+        }) {
+            let rule = RepeatRule.monthly(day: match[1].flatMap { Int($0) } ?? 31)
+            return (rule, rule.next(after: adding(-1, to: today), anchor: today, calendar: calendar))
+        }
+        if text.take("매월|매달") != nil { return (.monthly(day: calendar.component(.day, from: today)), nil) }
+        let isInterval: ([String?]) -> Bool = { match in match[1].map { (1...99).contains(Int($0)!) } ?? true }
+        if let match = text.take(#"(?:격주|(\d{1,2})\s*주\s*마다)(?:\s*([월화수목금토일])요일)?"#, where: isInterval) {
+            let weeks = match[1].flatMap { Int($0) } ?? 2
+            return (weeks == 1 ? .weekly : .every(days: weeks * 7), match[2].map { next($0, from: today) })
+        }
+        if let match = text.take(#"(?:(\d{1,2})\s*일|이틀|사흘)\s*마다"#, where: isInterval) {
+            let days = match[1].flatMap { Int($0) } ?? (match[0]!.contains("이틀") ? 2 : 3)
+            return (days == 1 ? .daily : .every(days: days), nil)
+        }
         return nil
     }
 

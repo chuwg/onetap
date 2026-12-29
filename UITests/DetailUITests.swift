@@ -65,4 +65,24 @@ final class DetailUITests: XCTestCase {
         app.buttons["되돌리기"].tap()
         XCTAssertTrue(app.buttons["학교 서류 완료"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func test_며칠마다_반복을_고른다() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-sample"]
+        app.launch()
+        XCTAssertTrue(app.buttons["상세 장보기"].waitForExistence(timeout: 10))
+        app.buttons["상세 장보기"].tap()
+        let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS '반복'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        XCTAssertTrue(app.buttons["평일마다"].waitForExistence(timeout: 5))
+        app.buttons["3일마다"].tap()
+        XCTAssertTrue(app.steppers.firstMatch.waitForExistence(timeout: 5))
+        app.steppers.firstMatch.buttons.element(boundBy: 1).tap()
+        app.buttons["저장"].tap()
+        XCTAssertTrue(app.textFields["detailTitle"].waitForNonExistence(timeout: 5))
+        app.buttons["상세 장보기"].tap()
+        XCTAssertTrue(app.staticTexts["4일 간격"].waitForExistence(timeout: 5))
+    }
 }

@@ -45,6 +45,9 @@ struct QuickAddView: View {
             } else {
                 draft.due = day
             }
+            if draft.repeatRule?.isMonthly == true {
+                draft.repeatRule = .monthly(day: calendar.component(.day, from: day))
+            }
         case .someday:
             draft.due = nil
             draft.hasTime = false

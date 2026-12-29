@@ -39,16 +39,39 @@ struct TaskActionsTests {
         #expect(task.due == at(29))
     }
 
+    @Test func 지난_할일을_한_번에_오늘로_옮기고_되돌린다() {
+        let plain = add(at(20))
+        let weekly = add(at(21, 9), hasTime: true)
+        weekly.repeatRule = .weekly
+        actions.moveAllToToday([plain, weekly], now: at(23, 12))
+        #expect([plain.due, weekly.due] == [at(23), at(23, 9)])
+        #expect(weekly.repeatAnchor == at(21))
+        actions.undo()
+        #expect([plain.due, weekly.due] == [at(20), at(21, 9)])
+        #expect(weekly.repeatAnchor == nil)
+    }
+
+    @Test func 위젯과_알림에서_끝내도_다음_반복이_생긴다() throws {
+        let task = add(.now)
+        task.repeatRule = .daily
+        try container.mainContext.save()
+        try Store.completeOutside(task.token, in: container)
+        let saved = try ModelContext(container).fetch(FetchDescriptor<TaskItem>())
+        #expect(saved.filter { $0.completedAt != nil }.count == 1)
+        #expect(saved.filter { $0.completedAt == nil && $0.repeatRule == .daily }.count == 1)
+        Store.wasChangedOutside = false
+    }
+
     @Test func 새벽_할일은_다음날_새벽으로_간다() {
         let task = add(at(29, 2), hasTime: true)
-        actions.postponeToTomorrow(task, now: at(28, 22))
+        actions.postponeToTomorrow(task, now: at(29, 1))
         #expect(task.due == at(30, 2))
     }
 
-    @Test func 자정이_지난_야간에도_내일은_다음_날이다() {
+    @Test func 자정이_지나면_내일도_하루_넘어간다() {
         let task = add(at(28))
         actions.postponeToTomorrow(task, now: at(29, 1))
-        #expect(task.due == at(29))
+        #expect(task.due == at(30))
     }
 
     @Test func 고른_날짜로_옮기면_시각이_유지된다() {
@@ -149,13 +172,13 @@ struct TaskActionsTests {
 
     @Test func 고른_날의_할일만_순서대로_나온다() {
         let evening = add(at(29, 19), hasTime: true)
-        let dawn = add(at(30, 2), hasTime: true)
+        let dawn = add(at(29, 2), hasTime: true)
         let plain = add(at(29))
         let done = add(at(29))
         done.completedAt = at(28)
         let tasks = [plain, dawn, evening, done, add(at(30)), add(nil)]
         let day = DayTasks(tasks: tasks, day: at(29), clock: clock)
-        #expect(day.open == [evening, dawn, plain])
+        #expect(day.open == [dawn, evening, plain])
         #expect(day.completed == [done])
         #expect(DayTasks.openCounts(tasks, clock: clock) == [at(29): 3, at(30): 1])
     }
@@ -191,6 +214,34 @@ struct TaskActionsTests {
         actions.postpone(task, to: at(22))
         actions.complete(task, now: at(22, 10))
         #expect(try open().map(\.due) == [at(28)])
+    }
+
+    @Test func 평일마다는_금요일_다음에_월요일로_간다() throws {
+        let task = add(at(25, 9), hasTime: true)
+        task.repeatRule = .weekdays
+        actions.complete(task, now: at(25, 10))
+        #expect(try open().map(\.due) == [at(28, 9)])
+        #expect(reminders(try open(), now: at(28, 10)).prefix(5) == [at(29, 9), at(30, 9), at(31, 9), at(32, 9), at(35, 9)])
+    }
+
+    @Test func 매월_31일은_없는_달에_말일로_왔다가_돌아온다() throws {
+        func day(_ month: Int, _ day: Int) -> Date {
+            clock.calendar.date(from: DateComponents(year: 2027, month: month, day: day))!
+        }
+        let task = add(day(1, 31))
+        task.repeatRule = .monthly(day: 31)
+        actions.complete(task, now: day(1, 31))
+        let february = try #require(try open().first)
+        #expect(february.due == day(2, 28))
+        actions.complete(february, now: day(2, 27))
+        #expect(try open().map(\.due) == [day(3, 31)])
+    }
+
+    @Test func 며칠마다는_밀려도_간격을_지킨다() throws {
+        let task = add(at(20))
+        task.repeatRule = .every(days: 3)
+        actions.complete(task, now: at(24, 10))
+        #expect(try open().map(\.due) == [at(26)])
     }
 
     @Test func 미리_끝낸_반복은_그다음_차례로_간다() throws {

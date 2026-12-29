@@ -45,6 +45,14 @@ struct QuickAddParserTests {
         .init("내일 #운동 하체 운동 !", "하체 운동", "12/29", list: "운동", important: true),
         .init("매일 물 마시기", "물 마시기", "12/28", rule: .daily),
         .init("매주 금요일 저녁 7시 농구", "농구", "1/1 19:00", rule: .weekly),
+        .init("평일마다 오전 8시 영양제", "영양제", "12/29 08:00", rule: .weekdays),
+        .init("매월 25일 카드값 확인", "카드값 확인", "1/25", rule: .monthly(day: 25)),
+        .init("매달 말일 관리비 내기", "관리비 내기", "12/31", rule: .monthly(day: 31)),
+        .init("매월 가계부 정리", "가계부 정리", "12/28", rule: .monthly(day: 28)),
+        .init("3일마다 화분 물 주기", "화분 물 주기", "12/28", rule: .every(days: 3)),
+        .init("이틀마다 운동", "운동", "12/28", rule: .every(days: 2)),
+        .init("격주 금요일 이불 빨래", "이불 빨래", "1/1", rule: .every(days: 14)),
+        .init("3주마다 화요일 저녁 7시 모임", "모임", "12/29 19:00", rule: .every(days: 21)),
         .init("언젠가 베란다 정리", "베란다 정리", "-"),
         .init("글피 친구 약속", "친구 약속", "12/31"),
         .init("토요일 아침 10시 브런치", "브런치", "1/2 10:00"),
@@ -114,10 +122,20 @@ struct QuickAddParserTests {
         #expect(when(parser.parse(input, now: date(12, 28, 14), fallback: .someday)) == expected)
     }
 
-    @Test(arguments: [("장보기", "12/28"), ("내일 장보기", "12/29"), ("7시 운동", "12/29 19:00"), ("오늘 7시 운동", "12/29 19:00")])
-    func 새벽_1시에는_아직_전날이다(_ input: String, _ expected: String) {
+    @Test(arguments: [
+        ("장보기", "12/29"), ("내일 장보기", "12/30"), ("7시 운동", "12/29 19:00"), ("오늘 7시 운동", "12/29 19:00"),
+        ("새벽 2시 점검", "12/29 02:00"), ("밤 2시 점검", "12/29 02:00"), ("오늘 밤 12시 접수", "12/30 00:00"),
+        ("자정 접수", "12/30 00:00"), ("내일 밤 2시 점검", "12/31 02:00"),
+    ])
+    func 새벽_1시에는_이미_새날이다(_ input: String, _ expected: String) {
         let parser = QuickAddParser(clock: DayClock(calendar: calendar))
         #expect(when(parser.parse(input, now: date(12, 29, 1))) == expected)
+    }
+
+    @Test(arguments: [("평일마다 오전 9시 약", "1/4 09:00"), ("평일마다 저녁 9시 약", "1/1 21:00"), ("평일마다 약", "1/1")])
+    func 금요일_오후에_적은_평일마다는_주말을_건너뛴다(_ input: String, _ expected: String) {
+        let parser = QuickAddParser(clock: DayClock(calendar: calendar))
+        #expect(when(parser.parse(input, now: date(1, 1, 14))) == expected)
     }
 
     @Test func 인식을_끄면_제목에_남는다() {
