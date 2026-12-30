@@ -165,13 +165,9 @@ struct MonthWidgetView: View {
                     .frame(width: 16, height: 16)
                     .background { if isToday, isFullColor { Circle().fill(Theme.accentFill) } }
                 Spacer(minLength: 0)
-                if let badge {
-                    Text(badge.title.prefix(2))
-                        .font(.system(size: 8.5, weight: .semibold))
-                        .foregroundStyle(badgeColor(badge))
-                        .fixedSize()
-                }
+                if let badge { badgeLabel(badge) }
             }
+            .padding(.horizontal, -1)
             .frame(height: Self.numberHeight - Self.lineGap)
             ForEach(Array(items.prefix(lines).enumerated()), id: \.offset) { index, item in
                 HStack(spacing: 1) {
@@ -198,10 +194,24 @@ struct MonthWidgetView: View {
         )
     }
 
-    /// 쉬는 날은 흐리게 두어 일하는 날이 먼저 보이게 한다.
-    private func badgeColor(_ badge: MonthEntry.Item) -> Color {
-        guard isFullColor, !badge.title.hasPrefix("휴"), let color = badge.color else { return Theme.subInk }
-        return color
+    /// 글자가 작아 색만으로는 구별이 안 된다. 쉬는 날은 바탕 없이, 야간은 진한 바탕으로 모양을 다르게 한다.
+    private func badgeLabel(_ badge: MonthEntry.Item) -> some View {
+        let isOff = badge.title.hasPrefix("휴"), isNight = badge.title.hasPrefix("야") && isFullColor
+        let color = badge.color ?? Theme.subInk
+        return Text(badge.title.prefix(2))
+            .font(.system(size: 9.5, weight: .bold))
+            .foregroundStyle(isOff ? Theme.subInk : isNight ? .white : Theme.ink)
+            .fixedSize()
+            .padding(.horizontal, 2)
+            .frame(height: 13)
+            .background {
+                if !isOff {
+                    RoundedRectangle(cornerRadius: 4)
+                        .fill(color.opacity(isNight ? 1 : 0.25))
+                        // 밝은 캘린더 색 위에서도 흰 글자가 읽히게 한다.
+                        .overlay { if isNight { RoundedRectangle(cornerRadius: 4).fill(.black.opacity(0.3)) } }
+                }
+            }
     }
 
     /// 칸이 좁아 말줄임표 대신 칸 끝에서 자른다.
