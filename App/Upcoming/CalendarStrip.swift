@@ -18,10 +18,10 @@ struct CalendarStrip: View {
         VStack(spacing: 8) {
             header
             HStack(spacing: 0) {
-                ForEach(week(of: visible), id: \.self) { day in
+                ForEach(calendar.week(of: visible), id: \.self) { day in
                     Text(day.formatted(.dateTime.weekday(.narrow)))
                         .font(.caption.weight(.semibold))
-                        .foregroundStyle(weekdayColor(day, normal: Theme.subInk))
+                        .foregroundStyle(Theme.color(ofWeekday: day, normal: Theme.subInk))
                         .frame(maxWidth: .infinity)
                 }
             }
@@ -43,7 +43,7 @@ struct CalendarStrip: View {
         .padding(.top, 8)
         .contentShape(.rect)
         .simultaneousGesture(DragGesture(minimumDistance: 24).onEnded(dragged))
-        .onChange(of: selected) { _, day in visible = day }
+        .onChange(of: selected, initial: true) { _, day in visible = day }
     }
 
     private var header: some View {
@@ -99,7 +99,7 @@ struct CalendarStrip: View {
             VStack(spacing: 3) {
                 Text(day.formatted(.dateTime.day(.defaultDigits)).filter(\.isNumber))
                     .font(.body.weight(isSelected || day == today ? .bold : .regular))
-                    .foregroundStyle(isSelected ? Theme.onAccent : weekdayColor(day, normal: Theme.ink))
+                    .foregroundStyle(isSelected ? Theme.onAccent : Theme.color(ofWeekday: day, normal: Theme.ink))
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                     .frame(width: 36, height: 36)
@@ -135,14 +135,6 @@ struct CalendarStrip: View {
         }
     }
 
-    private func weekdayColor(_ day: Date, normal: Color) -> Color {
-        switch calendar.component(.weekday, from: day) {
-        case 1: Theme.accent
-        case 7: Theme.saturday
-        default: normal
-        }
-    }
-
     // MARK: 넘기기
 
     private func dragged(_ value: DragGesture.Value) {
@@ -174,18 +166,6 @@ struct CalendarStrip: View {
     // MARK: 날짜
 
     private var weeks: [[Date]] {
-        guard isMonth, let month = calendar.dateInterval(of: .month, for: visible) else { return [week(of: visible)] }
-        var result: [[Date]] = []
-        var week = week(of: month.start)
-        while week[0] < month.end {
-            result.append(week)
-            week = self.week(of: calendar.date(byAdding: .day, value: 7, to: week[0])!)
-        }
-        return result
-    }
-
-    private func week(of day: Date) -> [Date] {
-        let start = calendar.dateInterval(of: .weekOfYear, for: day)!.start
-        return (0..<7).map { calendar.date(byAdding: .day, value: $0, to: start)! }
+        isMonth ? calendar.monthWeeks(of: visible) : [calendar.week(of: visible)]
     }
 }

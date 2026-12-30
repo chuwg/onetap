@@ -14,6 +14,8 @@ final class Router {
     enum Tab { case today, upcoming, lists }
 
     var tab = Tab.today
+    /// 예정 화면에서 고른 날. 비어 있으면 오늘을 따라간다.
+    var pickedDay: Date?
     var adding: Adding?
     var editing: TaskItem?
     var postponing: TaskItem?
@@ -23,6 +25,12 @@ final class Router {
     var unsentText = ""
     /// 앱을 켜 둔 채 자정이 지나도 화면이 전날에 머물지 않게 RootView가 갱신한다.
     private(set) var today = DayClock().day(of: .now)
+
+    func open(_ url: URL) {
+        guard let day = DayLink.day(from: url) else { return }
+        pickedDay = day == today ? nil : day
+        tab = .upcoming
+    }
 
     func closeSheets() {
         adding = nil

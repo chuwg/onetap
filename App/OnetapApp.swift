@@ -38,6 +38,7 @@ struct OnetapApp: App {
                 .modelContext(model.context)
                 .environment(model.calendar)
                 .environment(model.backup)
+                .onOpenURL { model.router.open($0) }
         }
         .onChange(of: scenePhase, initial: true) { _, phase in
             guard phase == .active else { return }

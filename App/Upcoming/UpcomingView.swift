@@ -6,13 +6,11 @@ struct UpcomingView: View {
     @Query private var tasks: [TaskItem]
     @Environment(Router.self) private var router
     @Environment(CalendarEvents.self) private var calendar
-    /// 비어 있으면 오늘을 따라간다.
-    @State private var picked: Date?
 
     private let clock = DayClock()
-    private var selected: Date { picked ?? router.today }
+    private var selected: Date { router.pickedDay ?? router.today }
     private var selection: Binding<Date> {
-        Binding { selected } set: { picked = $0 == router.today ? nil : $0 }
+        Binding { selected } set: { router.pickedDay = $0 == router.today ? nil : $0 }
     }
 
     var body: some View {

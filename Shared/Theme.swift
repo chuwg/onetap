@@ -24,6 +24,14 @@ enum Theme {
     ]
     static let listColorCount = listColors.count
 
+    static func color(ofWeekday day: Date, normal: Color) -> Color {
+        switch Calendar.current.component(.weekday, from: day) {
+        case 1: accent
+        case 7: saturday
+        default: normal
+        }
+    }
+
     static func color(of list: TaskList) -> Color {
         listColors[list.colorIndex % listColors.count]
     }

@@ -176,7 +176,6 @@ struct TodayWidgetView: View {
     }
 }
 
-@main
 struct TodayWidget: Widget {
     var body: some WidgetConfiguration {
         // kind를 바꾸면 이미 홈 화면에 올려 둔 위젯이 사라진다.

@@ -1,6 +1,7 @@
 import EventKit
 import Observation
 import SwiftUI
+import WidgetKit
 
 /// 아이폰 캘린더의 일정. 읽기만 하고 아무것도 바꾸지 않는다.
 @MainActor
@@ -27,13 +28,13 @@ final class CalendarEvents {
 
     private let store = EKEventStore()
     private let samples: ((Date) -> [Event])?
-    private static let onKey = "showsCalendar", hiddenKey = "hiddenCalendars"
 
     /// samples를 주면 캘린더를 건드리지 않고 그것만 보여 준다.
     init(samples: ((Date) -> [Event])? = nil) {
         self.samples = samples
-        isOn = samples != nil || UserDefaults.standard.bool(forKey: Self.onKey)
-        hidden = Set(UserDefaults.standard.stringArray(forKey: Self.hiddenKey) ?? [])
+        if samples == nil { CalendarReader.adoptOldSettings() }
+        isOn = samples != nil || CalendarReader.isOn
+        hidden = CalendarReader.hidden
         guard samples == nil else { return }
         NotificationCenter.default.addObserver(forName: .EKEventStoreChanged, object: store, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.reload() }
@@ -65,12 +66,13 @@ final class CalendarEvents {
 
     func show(_ source: Source, _ isShown: Bool) {
         if isShown { hidden.remove(source.id) } else { hidden.insert(source.id) }
-        UserDefaults.standard.set(Array(hidden), forKey: Self.hiddenKey)
+        CalendarReader.hidden = hidden
         reload()
     }
 
     func reload() {
         guard samples == nil else { return }
+        defer { WidgetCenter.shared.reloadTimelines(ofKind: "month") }
         let status = EKEventStore.authorizationStatus(for: .event)
         if status != .notDetermined { isDenied = status != .fullAccess }
         guard isOn, status == .fullAccess else {
@@ -86,21 +88,14 @@ final class CalendarEvents {
 
     private func setOn(_ isOn: Bool) {
         self.isOn = isOn
-        UserDefaults.standard.set(isOn, forKey: Self.onKey)
+        CalendarReader.isOn = isOn
         byDay = [:]
         reload()
     }
 
     private func read(_ day: Date) -> [Event] {
-        guard EKEventStore.authorizationStatus(for: .event) == .fullAccess else { return [] }
-        let calendars = store.calendars(for: .event).filter { !hidden.contains($0.calendarIdentifier) }
-        // 빈 배열을 넘기면 "없음"이 아니라 "전부"로 읽힌다.
-        guard !calendars.isEmpty else { return [] }
         let end = Calendar.current.date(byAdding: .day, value: 1, to: day)!
-        return store.events(matching: store.predicateForEvents(withStart: day, end: end, calendars: calendars))
-            // 전날 자정에 끝난 일정이 섞여 들어온다.
-            .filter { $0.endDate > day || $0.startDate >= day }
-            .sorted { ($0.isAllDay ? 0 : 1, $0.startDate) < ($1.isAllDay ? 0 : 1, $1.startDate) }
+        return CalendarReader.events(in: store, from: day, to: end)
             .map { event in
                 Event(
                     id: "\(event.eventIdentifier ?? event.title ?? "")@\(event.startDate.timeIntervalSince1970)",
