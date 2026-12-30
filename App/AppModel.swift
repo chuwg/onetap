@@ -3,7 +3,7 @@ import SwiftData
 import SwiftUI
 import WidgetKit
 
-/// 앱이 켜져 있는 동안 하나만 있는 것들. 알림 버튼과 시리는 화면 없이도 실행되므로 화면보다 먼저 만든다.
+/// 앱이 켜져 있는 동안 하나만 있는 것들. 알림 버튼과 단축어는 화면 없이도 실행되므로 화면보다 먼저 만든다.
 @MainActor
 @Observable
 final class AppModel {
@@ -28,7 +28,7 @@ final class AppModel {
         reminders.startHandlingActions { [weak self] in self?.readOutsideChanges() }
     }
 
-    /// 위젯·알림·시리에서 바꾼 것을 화면에도 보이게 처음부터 다시 읽는다.
+    /// 위젯·알림·단축어에서 바꾼 것을 화면에도 보이게 처음부터 다시 읽는다.
     func readOutsideChanges() {
         guard Store.wasChangedOutside else { return }
         Store.wasChangedOutside = false

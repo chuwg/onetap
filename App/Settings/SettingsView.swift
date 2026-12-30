@@ -38,14 +38,6 @@ struct SettingsView: View {
                     Text("할 일은 내 iCloud에 자동으로 저장돼요. 앱을 지웠다 다시 깔거나 폰을 바꿔도 돌아와요.")
                 }
                 .listRowBackground(Theme.card)
-                Section {
-                    Text("“시리야, 원탭에 할 일 추가”")
-                } header: {
-                    Text("말로 적기")
-                } footer: {
-                    Text("동작 버튼이나 단축어 앱에서도 Onetap을 골라 바로 적을 수 있어요.")
-                }
-                .listRowBackground(Theme.card)
             }
             .warmList()
             .navigationTitle("설정")

@@ -34,20 +34,3 @@ struct OpenQuickAddIntent: AppIntent {
         return .result()
     }
 }
-
-struct OnetapShortcuts: AppShortcutsProvider {
-    static var appShortcuts: [AppShortcut] {
-        AppShortcut(
-            intent: AddTaskIntent(),
-            phrases: [
-                "\(.applicationName)에 할 일 추가", "\(.applicationName) 할 일 추가", "\(.applicationName)에 할 일 적어 줘",
-            ],
-            shortTitle: "말로 추가", systemImageName: "mic"
-        )
-        AppShortcut(
-            intent: OpenQuickAddIntent(),
-            phrases: ["\(.applicationName) 적기", "\(.applicationName) 적기 창 열어 줘"],
-            shortTitle: "할 일 적기", systemImageName: "plus"
-        )
-    }
-}

@@ -37,4 +37,5 @@
 - 반복은 끝낼 때 다음 차례를 새 할 일로 만든다. 밀린 차례는 쌓지 않고, 밀기·끌기로 옮긴 것은 이번만으로 본다(`repeatAnchor`).
 - iCloud(`iCloud.com.chuwg.onetap`)와 맞추는 것은 앱만 한다. 위젯은 같은 저장소를 iCloud 없이 연다. 앱스토어·TestFlight에 올리기 전에 CloudKit 콘솔에서 스키마를 Production에 배포해야 한다.
 - 저장은 `TaskActions`를 거친다 — 위젯과 알림이 거기서 함께 갱신된다. 위젯·알림에서 끝낸 것은 `Store.wasChangedOutside`로 앱에 알려 다시 읽게 한다.
+- 시리 호출 문구(`AppShortcutsProvider`)는 넣지 않는다 — "할 일 추가"가 미리알림으로 가서 뺐다. 단축어 앱용 동작만 둔다.
 - 테마·꾸미기, 태그·필터 조합, 통계 대시보드는 넣지 않는다.
