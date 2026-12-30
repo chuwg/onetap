@@ -21,6 +21,8 @@ struct MonthEntry: TimelineEntry {
 
     let date: Date
     var items: [Date: [Item]] = [:]
+    /// 오늘 할 일 위젯의 개수와 같다. 지난 할 일도 센다.
+    var remaining = 0
 
     static var example: MonthEntry {
         let calendar = Calendar.current
@@ -32,7 +34,7 @@ struct MonthEntry: TimelineEntry {
         ]
         return MonthEntry(date: .now, items: Dictionary(grouping: samples) {
             calendar.date(byAdding: .day, value: $0.0, to: today)!
-        }.mapValues { $0.map(\.1) })
+        }.mapValues { $0.map(\.1) }, remaining: 1)
     }
 }
 
@@ -69,46 +71,45 @@ struct MonthProvider: TimelineProvider {
                 }
                 if !found.isEmpty { items[day] = found }
             }
-            return MonthEntry(date: date, items: items)
+            let list = TodayList(tasks: tasks, now: date)
+            return MonthEntry(
+                date: date, items: items, remaining: list.overdue.count + list.timed.count + list.untimed.count
+            )
         }
     }
 }
 
 struct MonthWidgetView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
+    @Environment(\.self) private var environment
     let entry: MonthEntry
 
     private let calendar = Calendar.current
-    private static let lineHeight: CGFloat = 12, numberHeight: CGFloat = 17
+    private static let gap: CGFloat = 3, numberHeight: CGFloat = 17, lineHeight: CGFloat = 11, lineGap: CGFloat = 0.7
+    /// 홈 화면을 한 가지 색으로 물들이면 칠한 면 위의 글자가 묻힌다.
+    private var isFullColor: Bool { renderingMode == .fullColor }
 
     var body: some View {
         let weeks = calendar.monthWeeks(of: entry.date)
-        VStack(spacing: 3) {
-            Text(entry.date.formatted(.dateTime.year().month(.wide)))
-                .font(.system(size: 15, weight: .bold))
-                .foregroundStyle(Theme.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.leading, 3)
-                .padding(.top, 2)
-            HStack(spacing: 2) {
+        VStack(spacing: 4) {
+            header
+            HStack(spacing: Self.gap) {
                 ForEach(weeks[0], id: \.self) { day in
                     Text(day.formatted(.dateTime.weekday(.narrow)))
                         .font(.system(size: 10, weight: .semibold))
                         .foregroundStyle(Theme.color(ofWeekday: day, normal: Theme.subInk))
-                        .frame(width: 16)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: .infinity)
                 }
             }
             .accessibilityHidden(true)
             GeometryReader { area in
-                let height = area.size.height / CGFloat(weeks.count)
-                VStack(spacing: 0) {
+                let height = (area.size.height - Self.gap * CGFloat(weeks.count - 1)) / CGFloat(weeks.count)
+                let lines = max(1, Int((height - 2 - Self.numberHeight) / (Self.lineHeight + Self.lineGap)))
+                VStack(spacing: Self.gap) {
                     ForEach(weeks, id: \.first) { week in
-                        HStack(spacing: 2) {
+                        HStack(spacing: Self.gap) {
                             ForEach(week, id: \.self) { day in
-                                Link(destination: DayLink.url(for: day)) {
-                                    cell(day, lines: max(1, Int((height - Self.numberHeight) / Self.lineHeight)))
-                                }
+                                Link(destination: DayLink.url(for: day)) { cell(day, lines: lines) }
                             }
                         }
                         .frame(height: height)
@@ -120,29 +121,52 @@ struct MonthWidgetView: View {
         .fontDesign(.rounded)
     }
 
+    private var header: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Text(entry.date.formatted(.dateTime.month(.wide)))
+                .font(.system(size: 19, weight: .bold))
+                .foregroundStyle(Theme.accent)
+            Text(entry.date.formatted(.dateTime.year()))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(Theme.subInk)
+            Spacer()
+            if entry.remaining > 0 {
+                Text("오늘 \(entry.remaining)개")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(Theme.accent)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 2)
+                    .background(soft, in: .capsule)
+            }
+        }
+        .padding(.horizontal, 4)
+    }
+
+    private var soft: Color { isFullColor ? Theme.accentSoft : Theme.ink.opacity(0.2) }
+
     private func cell(_ day: Date, lines: Int) -> some View {
         let items = entry.items[day] ?? []
         let isToday = calendar.isDate(day, inSameDayAs: entry.date)
-        let isFullColor = renderingMode == .fullColor
-        return VStack(spacing: 0) {
-            HStack(spacing: 1) {
-                Text("\(calendar.component(.day, from: day))")
-                    .font(.system(size: 11, weight: isToday ? .bold : .medium))
-                    .foregroundStyle(isToday && isFullColor ? Theme.onAccent : Theme.color(ofWeekday: day, normal: Theme.ink))
-                    .frame(width: 16, height: 16)
-                    // 색을 뺀 홈 화면에서는 채운 동그라미 위의 숫자가 안 보인다.
-                    .background { if isToday { Circle().fill(isFullColor ? Theme.accentFill : Theme.ink.opacity(0.25)) } }
-                Spacer(minLength: 0)
-                if items.count > lines {
-                    Text("+\(items.count - lines)").font(.system(size: 9, weight: .semibold)).foregroundStyle(Theme.subInk)
+        return VStack(spacing: Self.lineGap) {
+            Text("\(calendar.component(.day, from: day))")
+                .font(.system(size: 11, weight: isToday ? .bold : .medium))
+                .foregroundStyle(isToday && isFullColor ? Theme.onAccent : Theme.color(ofWeekday: day, normal: Theme.ink))
+                .frame(width: 16, height: 16)
+                .background { if isToday, isFullColor { Circle().fill(Theme.accentFill) } }
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .trailing) {
+                    if items.count > lines {
+                        Text("+\(items.count - lines)").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.subInk)
+                    }
                 }
-            }
-            .frame(height: Self.numberHeight)
+                .frame(height: Self.numberHeight - Self.lineGap)
             ForEach(Array(items.prefix(lines).enumerated()), id: \.offset) { _, item in line(item) }
             Spacer(minLength: 0)
         }
+        .padding(.top, 1)
+        .padding(.horizontal, 2)
+        .background(isToday ? soft : isFullColor ? Theme.card : Theme.ink.opacity(0.08), in: .rect(cornerRadius: 7))
         .opacity(calendar.isDate(day, equalTo: entry.date, toGranularity: .month) ? 1 : 0.4)
-        .frame(maxWidth: .infinity)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(([day.formatted(.dateTime.month().day().weekday(.wide))] + items.map(\.title)).joined(separator: ", "))
@@ -150,17 +174,29 @@ struct MonthWidgetView: View {
 
     /// 칸이 좁아 말줄임표 대신 칸 끝에서 자른다.
     private func line(_ item: MonthEntry.Item) -> some View {
-        Text(item.title)
-            .font(.system(size: 9, weight: .medium))
-            .foregroundStyle(item.isOverdue ? Theme.accent : Theme.ink)
-            .lineLimit(1)
-            .fixedSize()
-            .padding(.horizontal, 2)
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
-            .frame(height: Self.lineHeight - 1)
-            .background(item.color?.opacity(0.28) ?? .clear)
-            .clipShape(.rect(cornerRadius: 3))
-            .padding(.bottom, 1)
+        HStack(spacing: 2) {
+            if item.color == nil {
+                Circle().strokeBorder(Theme.accent, lineWidth: 1).frame(width: 5, height: 5)
+            }
+            Text(item.title)
+                .font(.system(size: 9, weight: .medium))
+                .foregroundStyle(item.color.map(textColor) ?? (item.isOverdue ? Theme.accent : Theme.ink))
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .padding(.horizontal, 2)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .frame(height: Self.lineHeight)
+        .background(item.color?.opacity(isFullColor ? 1 : 0.25) ?? .clear)
+        .clipShape(.rect(cornerRadius: 3))
+    }
+
+    /// 캘린더 색은 사용자가 정하므로 노랑처럼 밝은 색 위에서는 어두운 글자를 쓴다.
+    private func textColor(on color: Color) -> Color {
+        guard isFullColor else { return Theme.ink }
+        let c = color.resolve(in: environment)
+        let luminance = 0.2126 * c.linearRed + 0.7152 * c.linearGreen + 0.0722 * c.linearBlue
+        return luminance > 0.4 ? .black.opacity(0.8) : .white
     }
 }
 
