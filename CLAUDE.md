@@ -8,6 +8,7 @@
 - 프로젝트 생성: `xcodegen generate` — `project.yml`이 원본이고 `.xcodeproj`는 커밋하지 않는다. 파일을 추가하거나 설정을 바꾸면 다시 실행한다.
 - 테스트: `xcodebuild test -project onetap.xcodeproj -scheme onetap -destination 'platform=iOS Simulator,name=iPhone 17'`
 - 화면 확인: 앱을 `-sample` 인자로 실행하면 메모리에만 있는 예시 데이터로 뜬다(Debug 빌드만).
+- 배포: `tool/release_build.sh`(만들기만), `--check`(애플 검사), `--upload`(올리기). 올릴 때마다 `project.yml`의 `CURRENT_PROJECT_VERSION`을 1 올린다. 배포용 프로파일 "Onetap AppStore"·"Onetap Widget AppStore"가 이 맥에 있어야 한다.
 - 앱 아이콘: `swift tool/make_icon.swift App/Assets.xcassets/AppIcon.appiconset` — 그림은 스크립트를 고쳐서 다시 만든다.
 
 ## 구조
@@ -35,7 +36,7 @@
 - 목록을 지워도 안에 있던 할 일은 남긴다.
 - 시간을 적은 할 일만 알림을 보낸다. 미리 알림(`earlyMinutes`)을 골라도 적은 시각의 알림은 그대로 온다. 예약은 저장할 때마다 `Reminders`가 전부 다시 맞추고, 권한은 처음 시간을 적어 저장할 때 묻는다. `-sample` 실행에서는 알림·캘린더·iCloud를 건드리지 않는다.
 - 반복은 끝낼 때 다음 차례를 새 할 일로 만든다. 밀린 차례는 쌓지 않고, 밀기·끌기로 옮긴 것은 이번만으로 본다(`repeatAnchor`).
-- iCloud(`iCloud.com.chuwg.onetap`)와 맞추는 것은 앱만 한다. 위젯은 같은 저장소를 iCloud 없이 연다. 앱스토어·TestFlight에 올리기 전에 CloudKit 콘솔에서 스키마를 Production에 배포해야 한다.
+- iCloud(`iCloud.com.chuwg.onetap`)와 맞추는 것은 앱만 한다. 위젯은 같은 저장소를 iCloud 없이 연다. 앱스토어·TestFlight에 올리기 전에 CloudKit 콘솔에서 스키마를 Production에 배포해야 한다. 개발용 스키마에는 값이 한 번이라도 저장된 속성만 생기므로, 모델에 속성을 더하면 콘솔에서 `CD_<속성>`(글자면 `CD_<속성>_ckAsset`도)이 있는지 보고 없으면 넣은 뒤 배포한다.
 - 저장은 `TaskActions`를 거친다 — 위젯과 알림이 거기서 함께 갱신된다. 위젯·알림에서 끝낸 것은 `Store.wasChangedOutside`로 앱에 알려 다시 읽게 한다.
 - 시리 호출 문구(`AppShortcutsProvider`)는 넣지 않는다 — "할 일 추가"가 미리알림으로 가서 뺐다. 단축어 앱용 동작만 둔다.
 - 테마·꾸미기, 태그·필터 조합, 통계 대시보드는 넣지 않는다.
