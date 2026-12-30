@@ -151,17 +151,28 @@ struct TodayWidgetView: View {
     }
 
     private var lockScreen: some View {
-        VStack(alignment: .leading, spacing: 1) {
+        VStack(alignment: .leading, spacing: 2) {
             if entry.rows.isEmpty {
                 Text(emptyMessage)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
             }
             ForEach(entry.rows.prefix(3)) { row in
-                Label(row.title, systemImage: "circle").labelStyle(.titleAndIcon)
+                HStack(spacing: 4) {
+                    Image(systemName: "circle").font(.caption2.bold())
+                    Text(row.isImportant ? "! \(row.title)" : row.title).lineLimit(1)
+                    Spacer(minLength: 4)
+                    if let detail = row.detail {
+                        Text(detail).font(.caption2.weight(.semibold)).fixedSize()
+                    }
+                }
             }
         }
-        .font(.footnote)
-        .lineLimit(entry.rows.isEmpty ? 2 : 1)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .font(.footnote.weight(.semibold))
+        .padding(.horizontal, 8)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // 밝은 배경 사진 위에서는 카드가 진할수록 흰 글자가 묻힌다.
+        .background { AccessoryWidgetBackground().opacity(0.6).clipShape(.rect(cornerRadius: 14)) }
     }
 }
 
