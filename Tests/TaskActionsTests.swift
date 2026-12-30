@@ -306,6 +306,34 @@ struct TaskActionsTests {
         #expect(Array(reminders([task], now: at(10, 8)).prefix(3)) == [at(14, 9), at(21, 9), at(28, 9)])
     }
 
+    @Test func 미리_알림은_적은_시각_알림과_함께_온다() {
+        let task = add(at(28, 19), hasTime: true)
+        task.earlyMinutes = 60
+        #expect(reminders([task], now: at(28, 10)) == [at(28, 18), at(28, 19)])
+        #expect(reminders([task], now: at(28, 18)) == [at(28, 19)])
+        let ids = ReminderPlan.make(for: [task], now: at(28, 10), clock: clock).map(\.id)
+        #expect(Set(ids).count == 2 && ids.allSatisfy { $0.hasPrefix(task.token + "#") })
+    }
+
+    @Test func 반복하면_미리_알림도_이어진다() throws {
+        let task = add(at(28, 19), hasTime: true)
+        task.repeatRule = .daily
+        task.earlyMinutes = 1440
+        #expect(Array(reminders([task], now: at(28, 10)).prefix(3)) == [at(28, 19), at(28, 19), at(29, 19)])
+        actions.complete(task, now: at(28, 20))
+        #expect(try open().map(\.earlyMinutes) == [1440])
+    }
+
+    @Test func 시간을_끄면_미리_알림도_없어진다() {
+        let task = add(at(28, 19), hasTime: true)
+        task.earlyMinutes = 10
+        var draft = TaskDraft(task, clock: clock)
+        #expect(draft.earlyMinutes == 10)
+        draft.hasTime = false
+        actions.update(task, with: draft)
+        #expect(task.earlyMinutes == nil)
+    }
+
     @Test func 알림은_가까운_것부터_60개까지만_예약한다() {
         let tasks = (0..<80).map { add(at(28, 10).addingTimeInterval(Double(80 - $0) * 60), hasTime: true) }
         let dates = reminders(tasks, now: at(28, 9))

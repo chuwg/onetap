@@ -69,9 +69,12 @@ final class Reminders {
             try? Store.completeOutside(token, in: container)
             await refresh(mayAsk: false)?.value
         case .snooze:
+            // 미리 온 알림의 "10분 뒤"는 다시 울릴 때는 틀린 말이 된다.
+            let content = request.content.mutableCopy() as! UNMutableNotificationContent
+            content.body = "다시 알려 드려요"
             let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 600, repeats: false)
             try? await UNUserNotificationCenter.current().add(
-                UNNotificationRequest(identifier: token + Self.snoozeSuffix, content: request.content, trigger: trigger)
+                UNNotificationRequest(identifier: token + Self.snoozeSuffix, content: content, trigger: trigger)
             )
         }
     }
@@ -96,7 +99,7 @@ final class Reminders {
         for plan in plans {
             let content = UNMutableNotificationContent()
             content.title = plan.title
-            content.body = "지금 할 시간이에요"
+            content.body = plan.body
             content.sound = .default
             content.categoryIdentifier = Self.category
             let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute, .second], from: plan.date)

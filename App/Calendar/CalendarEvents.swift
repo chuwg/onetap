@@ -23,6 +23,7 @@ final class CalendarEvents {
     private(set) var isOn: Bool
     private(set) var isDenied = false
     private(set) var sources: [Source] = []
+    private(set) var badge = CalendarReader.badge
     private var hidden: Set<String>
     private var byDay: [Date: [Event]] = [:]
 
@@ -67,6 +68,12 @@ final class CalendarEvents {
     func show(_ source: Source, _ isShown: Bool) {
         if isShown { hidden.remove(source.id) } else { hidden.insert(source.id) }
         CalendarReader.hidden = hidden
+        reload()
+    }
+
+    func showAsBadge(_ id: String?) {
+        badge = id
+        CalendarReader.badge = id
         reload()
     }
 

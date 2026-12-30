@@ -21,6 +21,7 @@ struct MonthEntry: TimelineEntry {
 
     let date: Date
     var items: [Date: [Item]] = [:]
+    var badges: [Date: Item] = [:]
     /// 오늘 할 일 위젯의 개수와 같다. 지난 할 일도 센다.
     var remaining = 0
 
@@ -63,25 +64,32 @@ struct MonthProvider: TimelineProvider {
             let events = CalendarReader.events(in: store, from: days[0], to: end)
             let today = calendar.startOfDay(for: date)
             var items: [Date: [MonthEntry.Item]] = [:]
+            var badges: [Date: MonthEntry.Item] = [:]
+            let badge = CalendarReader.badge
             for day in days {
-                let found = events.filter { CalendarReader.covers($0, day) }.map {
-                    MonthEntry.Item(title: $0.title ?? "제목 없음", color: Color(cgColor: $0.calendar.cgColor))
-                } + DayTasks(tasks: tasks, day: day, clock: DayClock()).open.map {
+                let onDay = events.filter { CalendarReader.covers($0, day) }
+                let badged = onDay.filter { $0.calendar.calendarIdentifier == badge }
+                // 자정을 넘긴 일정은 시작한 날에만 보인다. 며칠짜리 종일 일정은 날마다 보인다.
+                badges[day] = (badged.first { $0.startDate >= day } ?? badged.first(where: \.isAllDay)).map(item)
+                let found = onDay.filter { $0.calendar.calendarIdentifier != badge }.map(item) + DayTasks(tasks: tasks, day: day, clock: DayClock()).open.map {
                     MonthEntry.Item(title: $0.title, isOverdue: day < today)
                 }
                 if !found.isEmpty { items[day] = found }
             }
             let list = TodayList(tasks: tasks, now: date)
             return MonthEntry(
-                date: date, items: items, remaining: list.overdue.count + list.timed.count + list.untimed.count
+                date: date, items: items, badges: badges, remaining: list.overdue.count + list.timed.count + list.untimed.count
             )
         }
+    }
+
+    private func item(_ event: EKEvent) -> MonthEntry.Item {
+        MonthEntry.Item(title: event.title ?? "제목 없음", color: Color(cgColor: event.calendar.cgColor))
     }
 }
 
 struct MonthWidgetView: View {
     @Environment(\.widgetRenderingMode) private var renderingMode
-    @Environment(\.self) private var environment
     let entry: MonthEntry
 
     private let calendar = Calendar.current
@@ -146,57 +154,75 @@ struct MonthWidgetView: View {
 
     private func cell(_ day: Date, lines: Int) -> some View {
         let items = entry.items[day] ?? []
+        let badge = entry.badges[day]
         let isToday = calendar.isDate(day, inSameDayAs: entry.date)
+        let fill = isToday ? soft : isFullColor ? Theme.card : Theme.ink.opacity(0.08)
         return VStack(spacing: Self.lineGap) {
-            Text("\(calendar.component(.day, from: day))")
-                .font(.system(size: 11, weight: isToday ? .bold : .medium))
-                .foregroundStyle(isToday && isFullColor ? Theme.onAccent : Theme.color(ofWeekday: day, normal: Theme.ink))
-                .frame(width: 16, height: 16)
-                .background { if isToday, isFullColor { Circle().fill(Theme.accentFill) } }
-                .frame(maxWidth: .infinity)
-                .overlay(alignment: .trailing) {
-                    if items.count > lines {
-                        Text("+\(items.count - lines)").font(.system(size: 8, weight: .semibold)).foregroundStyle(Theme.subInk)
+            HStack(spacing: 0) {
+                Text("\(calendar.component(.day, from: day))")
+                    .font(.system(size: 11, weight: isToday ? .bold : .medium))
+                    .foregroundStyle(isToday && isFullColor ? Theme.onAccent : Theme.color(ofWeekday: day, normal: Theme.ink))
+                    .frame(width: 16, height: 16)
+                    .background { if isToday, isFullColor { Circle().fill(Theme.accentFill) } }
+                Spacer(minLength: 0)
+                if let badge {
+                    Text(badge.title.prefix(2))
+                        .font(.system(size: 8.5, weight: .semibold))
+                        .foregroundStyle(badgeColor(badge))
+                        .fixedSize()
+                }
+            }
+            .frame(height: Self.numberHeight - Self.lineGap)
+            ForEach(Array(items.prefix(lines).enumerated()), id: \.offset) { index, item in
+                HStack(spacing: 1) {
+                    line(item)
+                    if index == lines - 1, items.count > lines {
+                        Text("+\(items.count - lines)")
+                            .font(.system(size: 8, weight: .semibold))
+                            .foregroundStyle(Theme.subInk)
+                            .fixedSize()
                     }
                 }
-                .frame(height: Self.numberHeight - Self.lineGap)
-            ForEach(Array(items.prefix(lines).enumerated()), id: \.offset) { _, item in line(item) }
+            }
             Spacer(minLength: 0)
         }
         .padding(.top, 1)
         .padding(.horizontal, 2)
-        .background(isToday ? soft : isFullColor ? Theme.card : Theme.ink.opacity(0.08), in: .rect(cornerRadius: 7))
+        .background(fill, in: .rect(cornerRadius: 7))
         .opacity(calendar.isDate(day, equalTo: entry.date, toGranularity: .month) ? 1 : 0.4)
         .contentShape(.rect)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(([day.formatted(.dateTime.month().day().weekday(.wide))] + items.map(\.title)).joined(separator: ", "))
+        .accessibilityLabel(
+            ([day.formatted(.dateTime.month().day().weekday(.wide)), badge?.title].compactMap { $0 } + items.map(\.title))
+                .joined(separator: ", ")
+        )
+    }
+
+    /// 쉬는 날은 흐리게 두어 일하는 날이 먼저 보이게 한다.
+    private func badgeColor(_ badge: MonthEntry.Item) -> Color {
+        guard isFullColor, !badge.title.hasPrefix("휴"), let color = badge.color else { return Theme.subInk }
+        return color
     }
 
     /// 칸이 좁아 말줄임표 대신 칸 끝에서 자른다.
     private func line(_ item: MonthEntry.Item) -> some View {
         HStack(spacing: 2) {
-            if item.color == nil {
+            if let color = item.color {
+                Capsule().fill(color).frame(width: 2.5, height: 9)
+            } else {
                 Circle().strokeBorder(Theme.accent, lineWidth: 1).frame(width: 5, height: 5)
             }
             Text(item.title)
                 .font(.system(size: 9, weight: .medium))
-                .foregroundStyle(item.color.map(textColor) ?? (item.isOverdue ? Theme.accent : Theme.ink))
+                .foregroundStyle(item.isOverdue ? Theme.accent : Theme.ink)
                 .lineLimit(1)
                 .fixedSize()
         }
-        .padding(.horizontal, 2)
+        .padding(.horizontal, item.color == nil ? 2 : 1)
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .frame(height: Self.lineHeight)
-        .background(item.color?.opacity(isFullColor ? 1 : 0.25) ?? .clear)
+        .background(item.color?.opacity(0.2) ?? .clear)
         .clipShape(.rect(cornerRadius: 3))
-    }
-
-    /// 캘린더 색은 사용자가 정하므로 노랑처럼 밝은 색 위에서는 어두운 글자를 쓴다.
-    private func textColor(on color: Color) -> Color {
-        guard isFullColor else { return Theme.ink }
-        let c = color.resolve(in: environment)
-        let luminance = 0.2126 * c.linearRed + 0.7152 * c.linearGreen + 0.0722 * c.linearBlue
-        return luminance > 0.4 ? .black.opacity(0.8) : .white
     }
 }
 

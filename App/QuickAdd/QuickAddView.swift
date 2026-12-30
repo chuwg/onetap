@@ -22,6 +22,8 @@ struct QuickAddView: View {
     @State private var dayChoice: DayChoice?
     @State private var timeChoice: Date?
     @State private var listChoice: String?
+    /// 0은 미리 알리지 않기
+    @State private var earlyChoice: Int?
     @State private var editing: Editing?
     @State private var lastAdded: String?
     @State private var skipsDefaultList = false
@@ -54,6 +56,8 @@ struct QuickAddView: View {
         case nil:
             break
         }
+        if let earlyChoice { draft.earlyMinutes = earlyChoice == 0 ? nil : earlyChoice }
+        if !draft.hasTime { draft.earlyMinutes = nil }
         if draft.listName == nil, !skipsDefaultList { draft.listName = adding.list?.name }
         if draft.listName != nil, let listChoice { draft.listName = listChoice }
         return draft
@@ -123,9 +127,17 @@ struct QuickAddView: View {
         if draft.hasTime, let due = draft.due {
             Menu {
                 Button("시간 고치기…") { editing = .time }
+                Picker("미리 알림", selection: Binding { draft.earlyMinutes ?? 0 } set: { earlyChoice = $0 }) {
+                    Text("안 함").tag(0)
+                    ForEach(EarlyReminder.options(including: draft.earlyMinutes), id: \.self) {
+                        Text(EarlyReminder.label($0)).tag($0)
+                    }
+                }
+                .pickerStyle(.menu)
+                keepInTitle(.early, draft)
                 keepInTitle(.time, draft)
             } label: {
-                chip(due.formatted(.dateTime.hour().minute()), reminders.isDenied ? "bell.slash" : "bell")
+                chip(timeLabel(due, early: draft.earlyMinutes), reminders.isDenied ? "bell.slash" : "bell")
             }
         }
         if let name = draft.listName {
@@ -152,12 +164,13 @@ struct QuickAddView: View {
     @ViewBuilder
     private func keepInTitle(_ kind: QuickAddParser.Kind, _ draft: QuickAddResult) -> some View {
         if draft.recognized.contains(kind) {
-            Button("인식하지 않고 제목에 두기") {
+            Button(kind == .early ? "미리 알림은 제목에 두기" : "인식하지 않고 제목에 두기") {
                 ignored.insert(kind)
                 switch kind {
                 case .day: dayChoice = nil
                 case .time: timeChoice = nil
                 case .list: listChoice = nil
+                case .early: earlyChoice = nil
                 case .important, .repeating: break
                 }
             }
@@ -172,6 +185,10 @@ struct QuickAddView: View {
             .background(Theme.accentSoft, in: .capsule)
             .frame(minHeight: 44)
             .contentShape(.rect)
+    }
+
+    private func timeLabel(_ due: Date, early: Int?) -> String {
+        due.formatted(.dateTime.hour().minute()) + (early.map { " · \(EarlyReminder.label($0))" } ?? "")
     }
 
     private func dayLabel(_ draft: QuickAddResult) -> String {
@@ -235,6 +252,7 @@ struct QuickAddView: View {
         dayChoice = nil
         timeChoice = nil
         listChoice = nil
+        earlyChoice = nil
         skipsDefaultList = false
     }
 }

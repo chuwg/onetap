@@ -52,6 +52,30 @@ final class ReminderUITests: XCTestCase {
     }
 
     @MainActor
+    func test_미리_알림이_적은_시각보다_먼저_온다() {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.buttons["할 일 추가"].waitForExistence(timeout: 10))
+        let id = Int.random(in: 1000...9999)
+        app.buttons["할 일 추가"].tap()
+        XCTAssertTrue(app.textFields["quickAddField"].waitForExistence(timeout: 5))
+        app.typeText("3분 뒤 미리 확인 \(id) 2분 전 알림")
+        let chip = app.buttons.matching(NSPredicate(format: "label CONTAINS '2분 전'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        attach("chip")
+        app.typeText("\n")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1)).tap()
+        XCTAssertTrue(app.textFields["quickAddField"].waitForNonExistence(timeout: 5))
+        XCUIDevice.shared.press(.home)
+        let banner = XCUIApplication(bundleIdentifier: springboard).descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@ AND label CONTAINS '2분 뒤'", "미리 확인 \(id)")).firstMatch
+        XCTAssertTrue(banner.waitForExistence(timeout: 75))
+        attach("early-banner")
+        app.activate()
+        app.buttons["미리 확인 \(id) 완료"].tap()
+    }
+
+    @MainActor
     func test_매일_반복은_내일_다시_생기고_쓰던_글은_남는다() {
         let app = XCUIApplication()
         app.launchArguments = ["-sample"]

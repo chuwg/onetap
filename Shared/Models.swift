@@ -17,6 +17,8 @@ final class TaskItem {
     private var repeatRaw: String?
     /// 반복의 기준 날. 이번 차례만 다른 날로 미뤘을 때 원래 날을 기억한다.
     var repeatAnchor: Date?
+    /// 몇 분 먼저 한 번 더 알릴지. 비어 있으면 적은 시각에만 알린다.
+    var earlyMinutes: Int?
 
     var repeatRule: RepeatRule? {
         get { repeatRaw.flatMap(RepeatRule.init) }
@@ -39,6 +41,7 @@ final class TaskItem {
         copy.completedAt = completedAt
         copy.createdAt = createdAt
         copy.repeatAnchor = repeatAnchor
+        copy.earlyMinutes = earlyMinutes
         return copy
     }
 }

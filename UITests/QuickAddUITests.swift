@@ -147,4 +147,22 @@ final class QuickAddUITests: XCTestCase {
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 5), "고른 뒤 바로 이어서 적을 수 있어야 한다")
         attach(app, "picked")
     }
+
+    @MainActor
+    func test_시간_칩에서_미리_알림을_고른다() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-sample"]
+        app.launch()
+        _ = openQuickAdd(app)
+        app.typeText("내일 7시 회의")
+        let chip = app.buttons.matching(NSPredicate(format: "label CONTAINS '7:00' OR label CONTAINS '19:00'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        chip.tap()
+        let menu = app.buttons.matching(NSPredicate(format: "label BEGINSWITH '미리 알림'")).firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        menu.tap()
+        XCTAssertTrue(app.buttons["10분 전"].waitForExistence(timeout: 5))
+        app.buttons["10분 전"].tap()
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '· 10분 전'")).firstMatch.waitForExistence(timeout: 5))
+    }
 }

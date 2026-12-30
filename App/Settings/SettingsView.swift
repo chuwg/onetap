@@ -30,6 +30,19 @@ struct SettingsView: View {
                     Text("아이폰 캘린더의 일정을 읽기만 하고 바꾸지 않아요.")
                 }
                 .listRowBackground(Theme.card)
+                if !calendar.sources.isEmpty {
+                    Section {
+                        Picker("날짜 옆에 작게", selection: Binding { badge } set: { calendar.showAsBadge($0) }) {
+                            Text("없음").tag(String?.none)
+                            ForEach(calendar.sources.filter(calendar.isShown)) { Text($0.title).tag(String?.some($0.id)) }
+                        }
+                    } header: {
+                        Text("월간 위젯")
+                    } footer: {
+                        Text("근무처럼 거의 매일 있는 캘린더를 고르면 앞 두 글자만 날짜 옆에 보여서 다른 일정이 묻히지 않아요.")
+                    }
+                    .listRowBackground(Theme.card)
+                }
                 Section {
                     LabeledContent("iCloud 백업", value: backupStatus)
                 } header: {
@@ -49,6 +62,11 @@ struct SettingsView: View {
             }
         }
         .task { await backup.checkAccount() }
+    }
+
+    /// 고른 캘린더가 지워졌거나 꺼져 있으면 "없음"으로 보인다.
+    private var badge: String? {
+        calendar.sources.first { $0.id == calendar.badge && calendar.isShown($0) }?.id
     }
 
     private var backupStatus: String {

@@ -73,6 +73,7 @@ final class AppModel {
             [
                 $0.token, $0.title, $0.note, "\($0.due?.timeIntervalSince1970 ?? 0)", "\($0.hasTime)", "\($0.isImportant)",
                 "\($0.completedAt?.timeIntervalSince1970 ?? 0)", $0.repeatRule?.rawValue ?? "", $0.list?.name ?? "",
+                "\($0.earlyMinutes ?? 0)",
             ]
         } + lists.map { ["\($0.persistentModelID.hashValue)", $0.name, "\($0.order)", "\($0.colorIndex)"] })
     }

@@ -85,4 +85,21 @@ final class DetailUITests: XCTestCase {
         app.buttons["상세 장보기"].tap()
         XCTAssertTrue(app.staticTexts["4일 간격"].waitForExistence(timeout: 5))
     }
+
+    @MainActor
+    func test_미리_알림을_고른다() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-sample"]
+        app.launch()
+        open("병원 전화", in: app)
+        let menu = app.buttons.matching(NSPredicate(format: "label CONTAINS '미리 알림'")).firstMatch
+        menu.tap()
+        XCTAssertTrue(app.buttons["1시간 전"].waitForExistence(timeout: 5))
+        app.buttons["1시간 전"].tap()
+        attach(app, "early")
+        app.buttons["저장"].tap()
+        XCTAssertTrue(app.textFields["detailTitle"].waitForNonExistence(timeout: 5))
+        open("병원 전화", in: app)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS '1시간 전'")).firstMatch.exists)
+    }
 }

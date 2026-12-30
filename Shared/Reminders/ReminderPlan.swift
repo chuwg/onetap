@@ -6,6 +6,7 @@ struct ReminderPlan: Equatable, Sendable {
     let id: String
     let title: String
     let date: Date
+    var body = "지금 할 시간이에요"
 
     /// iOS는 앱마다 64개까지만 예약해 준다.
     static let limit = 60
@@ -16,7 +17,7 @@ struct ReminderPlan: Equatable, Sendable {
             guard task.completedAt == nil, task.hasTime, let due = task.due else { return [] }
             let taskID = task.token
             guard let rule = task.repeatRule, let day = clock.day(of: task) else {
-                return due > now ? [ReminderPlan(id: "\(taskID)#0", title: task.title, date: due)] : []
+                return plans(for: task, on: due, id: "\(taskID)#0", now: now)
             }
             // 이번 차례를 안 끝냈어도 오늘 것부터 다음 차례까지 다시 알린다.
             var dates = [due]
@@ -28,8 +29,21 @@ struct ReminderPlan: Equatable, Sendable {
                 dates.append(task.due(on: last, clock: clock)!)
             }
             dates.removeAll { $0 <= now }
-            return dates.enumerated().map { ReminderPlan(id: "\(taskID)#\($0)", title: task.title, date: $1) }
+            return dates.enumerated().flatMap { plans(for: task, on: $1, id: "\(taskID)#\($0)", now: now) }
         }
         return Array(plans.sorted { ($0.date, $0.id) < ($1.date, $1.id) }.prefix(limit))
+    }
+
+    /// 적은 시각에 한 번, 미리 알림을 골랐으면 그 전에 한 번 더
+    @MainActor
+    private static func plans(for task: TaskItem, on due: Date, id: String, now: Date) -> [ReminderPlan] {
+        var plans = [ReminderPlan(id: id, title: task.title, date: due)]
+        if let minutes = task.earlyMinutes {
+            plans.append(ReminderPlan(
+                id: id + "-early", title: task.title, date: due.addingTimeInterval(TimeInterval(-minutes * 60)),
+                body: EarlyReminder.body(minutes, due: due)
+            ))
+        }
+        return plans.filter { $0.date > now }
     }
 }

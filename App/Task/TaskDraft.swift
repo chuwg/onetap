@@ -10,6 +10,7 @@ struct TaskDraft: Equatable {
     var isImportant: Bool
     var list: TaskList?
     var repeatRule: RepeatRule?
+    var earlyMinutes: Int?
 
     init(_ task: TaskItem, now: Date = .now, clock: DayClock = DayClock()) {
         title = task.title
@@ -22,6 +23,7 @@ struct TaskDraft: Equatable {
         isImportant = task.isImportant
         list = task.list
         repeatRule = task.repeatRule
+        earlyMinutes = task.earlyMinutes
     }
 
     var trimmedTitle: String { title.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -32,6 +34,7 @@ struct TaskDraft: Equatable {
         task.note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         task.hasTime = hasDay && hasTime
         task.due = hasDay ? (hasTime ? moment : clock.calendar.startOfDay(for: moment)) : nil
+        task.earlyMinutes = task.hasTime ? earlyMinutes : nil
         task.isImportant = isImportant
         task.list = list
         task.repeatRule = hasDay ? repeatRule : nil

@@ -2,7 +2,7 @@ import EventKit
 
 /// 앱과 위젯이 같은 캘린더를 같은 기준으로 읽게 한다.
 enum CalendarReader {
-    private static let onKey = "showsCalendar", hiddenKey = "hiddenCalendars"
+    private static let onKey = "showsCalendar", hiddenKey = "hiddenCalendars", badgeKey = "badgeCalendar"
     private static var shared: UserDefaults { UserDefaults(suiteName: Store.appGroup) ?? .standard }
 
     static var isOn: Bool {
@@ -13,6 +13,12 @@ enum CalendarReader {
     static var hidden: Set<String> {
         get { Set(shared.stringArray(forKey: hiddenKey) ?? []) }
         set { shared.set(Array(newValue), forKey: hiddenKey) }
+    }
+
+    /// 월간 위젯에서 칸을 차지하지 않고 날짜 옆에 작게 보여 줄 캘린더
+    static var badge: String? {
+        get { shared.string(forKey: badgeKey) }
+        set { shared.set(newValue, forKey: badgeKey) }
     }
 
     /// 전에는 앱만 읽는 곳에 저장했다. 이미 고른 설정을 위젯도 보는 곳으로 옮긴다.

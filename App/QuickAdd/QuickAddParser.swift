@@ -7,12 +7,13 @@ struct QuickAddResult {
     var listName: String?
     var isImportant = false
     var repeatRule: RepeatRule?
+    var earlyMinutes: Int?
     var recognized: Set<QuickAddParser.Kind> = []
 }
 
 /// 한 줄 입력에서 날짜·시간·목록·중요·반복을 떼어 내고 나머지를 제목으로 남긴다.
 struct QuickAddParser {
-    enum Kind: Hashable { case day, time, list, important, repeating }
+    enum Kind: Hashable { case day, time, list, important, repeating, early }
 
     /// 날짜를 적지 않았을 때 넣을 곳
     enum Fallback { case today, day(Date), someday }
@@ -23,6 +24,15 @@ struct QuickAddParser {
 
     func parse(
         _ input: String, now: Date, fallback: Fallback = .today, ignoring ignored: Set<Kind> = []
+    ) -> QuickAddResult {
+        let result = parseOnce(input, now: now, fallback: fallback, ignoring: ignored)
+        // 시각이 없으면 미리 알릴 수 없으니 적은 말을 버리지 않고 제목에 둔다.
+        guard result.earlyMinutes != nil, !result.hasTime else { return result }
+        return parseOnce(input, now: now, fallback: fallback, ignoring: ignored.union([.early]))
+    }
+
+    private func parseOnce(
+        _ input: String, now: Date, fallback: Fallback, ignoring ignored: Set<Kind>
     ) -> QuickAddResult {
         var text = Scanner(input.precomposedStringWithCanonicalMapping)
         var result = QuickAddResult()
@@ -35,6 +45,12 @@ struct QuickAddParser {
         if !ignored.contains(.important), text.take("[!！]+", particles: false) != nil || text.takeLeadingMark() {
             result.isImportant = true
             result.recognized.insert(.important)
+        }
+
+        // "2일 전 알림"의 "2일"을 날짜로 읽기 전에 먼저 떼어 낸다.
+        if !ignored.contains(.early), let minutes = takeEarly(&text) {
+            result.earlyMinutes = minutes
+            result.recognized.insert(.early)
         }
 
         var day: Date?
@@ -116,6 +132,17 @@ struct QuickAddParser {
         "일곱": 7, "여덟": 8, "아홉": 9, "열": 10, "열한": 11, "열두": 12,
     ]
 
+    private func takeEarly(_ text: inout Scanner) -> Int? {
+        let ending = #"\s*전(?:에)?\s*(?:미리\s*)?(?:알림|알려\s*줘|알려\s*주기)"#
+        let isPositive: ([String?]) -> Bool = { Int($0[1]!)! > 0 }
+        if let match = text.take(#"(\d{1,2})\s*시간(?:\s*(반|\d{1,2}\s*분))?"# + ending, where: isPositive) {
+            return Int(match[1]!)! * 60 + minutes(match[2])
+        }
+        if let match = text.take(#"(\d{1,3})\s*분"# + ending, where: isPositive) { return Int(match[1]!)! }
+        if let match = text.take(#"(\d{1,2})\s*일"# + ending, where: isPositive) { return Int(match[1]!)! * 1440 }
+        return text.take("하루" + ending) != nil || text.take(#"전날\s*(?:미리\s*)?알림"#) != nil ? 1440 : nil
+    }
+
     private func takeRelativeTime(_ text: inout Scanner, now: Date) -> Date? {
         if let match = text.take(#"(\d{1,2})\s*시간(?:\s*(반|\d{1,2}\s*분))?\s*(?:뒤|후)"#) {
             return now.addingTimeInterval(TimeInterval(Int(match[1]!)! * 3600 + minutes(match[2]) * 60))
@@ -136,7 +163,8 @@ struct QuickAddParser {
             return clockTime(period: match[1], hour: match[2]!, minute: minutes(match[3]))
         }
         let hours = #"(\d{1,2}|열한|열두|열|한|두|세|네|다섯|여섯|일곱|여덟|아홉)"#
-        if let match = text.take(period + hours + #"\s*시(?:\s*(반|\d{1,2}\s*분))?"#, where: valid) {
+        // "7시 10분 전 도착"은 7시 10분이 아니다.
+        if let match = text.take(period + hours + #"\s*시(?:\s*(반|\d{1,2}\s*분)(?!\s*전(?:에)?(?!\S)))?"#, where: valid) {
             return clockTime(period: match[1], hour: match[2]!, minute: minutes(match[3]))
         }
         if text.take("정오") != nil { return ClockTime(hour: 12, minute: 0) }

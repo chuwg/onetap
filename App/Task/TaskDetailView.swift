@@ -48,6 +48,12 @@ struct TaskDetailView: View {
                         Toggle("시간", isOn: $draft.hasTime.animation())
                         if draft.hasTime {
                             DatePicker("시간 고르기", selection: $draft.moment, displayedComponents: .hourAndMinute)
+                            Picker("미리 알림", selection: $draft.earlyMinutes) {
+                                Text("안 함").tag(Int?.none)
+                                ForEach(EarlyReminder.options(including: draft.earlyMinutes), id: \.self) {
+                                    Text(EarlyReminder.label($0)).tag(Int?.some($0))
+                                }
+                            }
                             if reminders.isDenied {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text("알림이 꺼져 있어 이 시각에 알려 드릴 수 없어요")

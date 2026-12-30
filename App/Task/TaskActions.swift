@@ -53,6 +53,7 @@ final class TaskActions {
             title: result.title, due: result.due, hasTime: result.hasTime, isImportant: result.isImportant,
             repeatRule: result.repeatRule
         )
+        task.earlyMinutes = result.hasTime ? result.earlyMinutes : nil
         context.insert(task)
         task.list = list
         return save()

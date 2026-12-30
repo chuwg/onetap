@@ -75,6 +75,7 @@ struct QuickAddParserTests {
         .init("내일 7시 반찬 사기", "반찬 사기", "12/29 19:00"),
         .init("화이팅! 적기", "화이팅! 적기", "12/28"),
         .init("!여권 갱신", "여권 갱신", "12/28", important: true),
+        .init("내일 7시 10분 전화하기", "전화하기", "12/29 19:10"),
         .init("일곱시 저녁 준비", "저녁 준비", "12/28 19:00"),
         .init("내일 7시", "", "12/29 19:00"),
         .init("   ", "", "12/28"),
@@ -106,6 +107,23 @@ struct QuickAddParserTests {
         #expect(result.listName == sentence.list)
         #expect(result.isImportant == sentence.important)
         #expect(result.repeatRule == sentence.rule)
+    }
+
+    @Test(arguments: [
+        ("내일 7시 픽업게임 1시간 전 알림", "픽업게임", "12/29 19:00", 60),
+        ("10분 전에 알려줘 저녁 8시 약", "약", "12/28 20:00", 10),
+        ("1월 5일 10시 치과 2일 전 알림", "치과", "1/5 10:00", 2880),
+        ("매주 금요일 저녁 7시 농구 1시간 반 전 미리 알림", "농구", "1/1 19:00", 90),
+        ("모레 3시 면접 하루 전 알림", "면접", "12/30 15:00", 1440),
+        ("모레 3시 면접 전날 알림", "면접", "12/30 15:00", 1440),
+        ("내일 회의 1시간 전 알림", "회의 1시간 전 알림", "12/29", nil),
+        ("내일 7시 10분 전 도착", "10분 전 도착", "12/29 19:00", nil),
+    ] as [(String, String, String, Int?)])
+    func 미리_알림을_알아듣는다(_ input: String, _ title: String, _ expected: String, _ minutes: Int?) {
+        let result = QuickAddParser(clock: DayClock(calendar: calendar)).parse(input, now: date(12, 28, 14))
+        #expect(result.title == title)
+        #expect(when(result) == expected)
+        #expect(result.earlyMinutes == minutes)
     }
 
     @Test(arguments: [
